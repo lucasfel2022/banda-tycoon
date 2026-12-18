@@ -1,0 +1,31 @@
+// Banda Tycoon · service worker
+// Guarda el juego en el celular para que abra rápido y ande sin internet.
+// Cambiá VERSION en cada actualización para que los jugadores reciban la nueva.
+const VERSION = 'bt-1.3.0';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'three.min.js',
+  'js/data.js', 'js/logic.js', 'js/audio.js', 'js/ui.js', 'js/quality.js', 'js/scene2d.js', 'js/scene3d.js',
+  'js/save.js', 'js/career.js', 'js/pwa.js', 'js/main.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// Archivos del juego: primero la red (para recibir actualizaciones) y, sin internet, la copia guardada.
+// Fuentes y librerías externas: la copia guardada primero.
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) {
+    e.respondWith(fetch(req).then(r => {
+      if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); }
+      return r;
+    }).catch(() => caches.match(req, {ignoreSearch:true}).then(r => r || caches.match('index.html'))));
+  } else if (/fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com/.test(url.host)) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
+      const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); return r;
+    })));
+  }
+});
