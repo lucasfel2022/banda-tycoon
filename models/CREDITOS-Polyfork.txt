@@ -1,0 +1,3 @@
+Modelos 3D del teatro de Polyfork (https://polyfork.dev), licencia CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+Opera Proscenium Arch, Proscenium Curtain Bay, Stage Lighting Truss Run, Painted Cyclorama Backdrop, Concert Seat Row, Baroque Panelled Wall, Concert Hall Floor Tile, Hall Stage Deck, Stage Riser Deck, Stage Stair Unit, Vintage Microphone Stand.
+Cambios: convertidos de GLB a glTF (.json), telón central del arco quitado, colores convertidos a sRGB.
