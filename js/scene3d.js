@@ -96,7 +96,7 @@ function buildRoom() {
   for (let z = .5; z < 12; z += 1) vox(g, .04, 5.2, .5, '#3d3048', 0, 0, z);
   vox(g, 16, .3, .1, '#2a2033', 0, 0, 0); vox(g, .1, .3, 12, '#2a2033', 0, 0, 0);
   // alfombra
-  vox(g, 6.4, .05, 4.2, '#8e1b2a', 5, 0, 5); vox(g, 6, .06, 3.8, '#a3243a', 5.2, 0, 5.2); vox(g, 5.6, .07, .14, '#ffd23f', 5.4, 0, 7);
+  { const r = PR.rug(6.4, 4.2); r.position.set(8.2, 0, 7.1); g.add(r); }
   // ventana en la pared izquierda (de noche)
   vox(g, .1, 2.6, 4.2, '#2a2033', 0, 1.6, 1.9); vox(g, .12, 2.2, 3.8, '#0b1030', 0, 1.8, 2.1, null, '#0b1030');
   vox(g, .14, 2.2, .14, '#2a2033', 0, 1.8, 3.93); vox(g, .14, .14, 3.8, '#2a2033', 0, 2.85, 2.1);
@@ -104,14 +104,11 @@ function buildRoom() {
   for (let i = 0; i < 6; i++) vox(g, .15, .06, .06, '#f3eee6', 0, 2 + (i * .37) % 1.9, 2.3 + (i * .61) % 3.4, null, '#888');
   vox(g, .3, 3.2, .45, '#c0392b', .05, 1.3, 1.5); vox(g, .3, 3.2, .45, '#c0392b', .05, 1.3, 6.1);
   // sillón (descansar)
-  vox(g, 1.5, .55, 4, '#a3243a', .25, .25, 2.2, 'descansar'); vox(g, .45, 1.2, 4, '#8e1b2a', .15, .25, 2.2, 'descansar');
-  vox(g, 1.5, .85, .35, '#8e1b2a', .25, .25, 1.9, 'descansar'); vox(g, 1.5, .85, .35, '#8e1b2a', .25, .25, 6.2, 'descansar');
-  vox(g, .3, .55, .65, '#ffd23f', .65, .8, 2.5, 'descansar'); vox(g, 1.5, .25, 4.6, '#2a2033', .25, 0, 1.9);
+  vox(g, 1.6, 1.4, 4.6, 'hit', .2, 0, 1.9, 'descansar');
+  pfAdd(g, 'lounge', .85, 0, 3.15, Math.PI / 2, 1.15); pfAdd(g, 'lounge', .85, 0, 5.45, Math.PI / 2, 1.15);
   // teclado (componer)
-  vox(g, .1, .95, .1, '#666', 1.75, 0, .85); vox(g, .1, .95, .1, '#666', 3.35, 0, .85); vox(g, 1.7, .08, .08, '#666', 1.75, .5, .86);
-  vox(g, 2.3, .2, .7, '#1b1b1b', 1.45, .95, .55, 'componer'); vox(g, 2.1, .06, .3, '#f3eee6', 1.55, 1.15, .9, 'componer');
-  for (let i = 0; i < 8; i++) if (i % 7 !== 2) vox(g, .08, .07, .16, '#1b1b1b', 1.68 + i * .25, 1.17, .9);
-  vox(g, .55, .7, .05, '#f3eee6', 2.3, 1.15, .62, 'componer'); vox(g, .14, .08, .03, '#ff3b3b', 1.6, 1.16, .65); vox(g, .14, .08, .03, '#3fd28a', 1.85, 1.16, .65);
+  vox(g, 2.4, 1.9, 1.1, 'hit', 1.4, 0, .4, 'componer');
+  { const kb = PR.keyboardStand(); kb.scale.set(2.5, 1.2, 1.5); kb.position.set(2.6, 0, .95); g.add(kb); g.add(LP.at(LP.cbox(.55, .7, .04, 0xf3eee6), 2.6, 1.55, .62, -.2, 0, 0)); }
   // foto de la banda (la parte de adentro es dinámica)
   vox(g, 1.7, 1.3, .08, '#c9a06b', 1.75, 2.6, 0, 'banda'); vox(g, 1.45, 1.05, .1, '#5fb4ff', 1.88, 2.72, 0, 'banda'); vox(g, 1.45, .3, .11, '#3fbf3f', 1.88, 2.72, 0, 'banda');
   // puerta de la sala (ensayo)
@@ -137,7 +134,8 @@ function buildRoom() {
   vox(g, .9, .25, .18, '#ffd23f', 13.55, 2.6, 0, 'shows', '#7a6000');
   vox(g, .1, .14, .22, '#e8c15a', 14.75, 1.7, 0); vox(g, 1.5, .42, .1, '#121018', 13.25, 3.95, 0, 'shows'); vox(g, 1.3, .2, .11, '#3fd28a', 13.35, 4.06, 0, 'shows', '#0a5030');
   // planta
-  vox(g, .6, .6, .6, '#b0603a', 15.1, 0, .35); vox(g, .9, .9, .9, '#2f7a3a', 14.95, .6, .2); vox(g, .5, .5, .5, '#4a9e4f', 15.15, 1.45, .4);
+  { const pl = PR.plant(1.6); pl.position.set(15.4, 0, .7); g.add(pl); }
+  [['cumbia', 12.35, 3.4, .18, 0], ['rock', .08, 3.3, 8.6, Math.PI / 2]].forEach(([k, x, y, z, r]) => { const p = PR.poster(k, .9, 1.3); p.position.set(x, y, z); p.rotation.y = r; g.add(p); });
   // tele (aparece cuando descansan)
   T3.tv = new THREE.Group(); T3.sc.add(T3.tv);
   vox(T3.tv, 1.4, .5, .8, '#2a2033', 11.4, 0, 5); vox(T3.tv, 1.3, .9, .6, '#1b1b1b', 11.45, .5, 5.1);
@@ -209,8 +207,11 @@ function syncChars() {
 }
 function pose(c, o) {
   const u = c.g.userData;
-  c.g.position.set(o.x, o.y || 0, o.z); c.g.rotation.set(0, o.ry || 0, o.rz || 0);
+  // sentado (batería, jurado): rodillas dobladas y cadera baja, como se sienta una persona de verdad
+  const sit = (o.legL || 0) < -1.2 && (o.legR || 0) < -1.2;
+  c.g.position.set(o.x, (o.y || 0) - (sit ? .45 : 0), o.z); c.g.rotation.set(0, o.ry || 0, o.rz || 0);
   u.legL.rotation.x = o.legL || 0; u.legR.rotation.x = o.legR || 0;
+  if (u.J) { u.J.hips.position.y = sit ? .56 : .92; u.J.kneeL.rotation.x = u.J.kneeR.rotation.x = sit ? 1.45 : 0; }
   u.armL.rotation.x = o.armL || 0; u.armR.rotation.x = o.armR || 0;
   u.armL.rotation.z = o.armLz || 0; u.armR.rotation.z = o.armRz || 0;
   u.head.rotation.x = o.head || 0;
@@ -319,17 +320,10 @@ function cyl(p, r, h, c, x, y, z, rx, em) {
   m.position.set(x, y, z); if (rx) m.rotation.x = rx; m.castShadow = true; p.add(m); return m;
 }
 function drumKit3(p, x, y, z) {
-  const g = new THREE.Group(); g.position.set(x, y, z); p.add(g);
-  cyl(g, .5, .45, '#f3eee6', 0, .5, .2, Math.PI / 2); cyl(g, .42, .47, '#ff3b3b', 0, .5, .2, Math.PI / 2);
-  cyl(g, .28, .2, '#d9d9d9', -.65, .75, .55); cyl(g, .25, .22, '#c0392b', .55, .95, .3); cyl(g, .25, .22, '#c0392b', -.25, 1.05, .1);
-  for (const [cx, cy] of [[-1, 1.5], [1, 1.6]]) { vox(g, .05, cy, .05, '#8a8f99', cx, 0, .4); cyl(g, .4, .03, '#e8c15a', cx + .02, cy, .42, 0, '#5a4500'); }
-  vox(g, .5, .45, .5, '#1b1b1b', -.25, 0, -.85);
-  return g;
+  const g = PR.drumKit(); g.position.set(x, y, z + .1); p.add(g); return g;
 }
 function micStand3(p, x, y, z) {
-  const g = new THREE.Group(); g.position.set(x, y, z); p.add(g);
-  vox(g, .4, .04, .4, '#8a8f99', -.2, 0, -.2); vox(g, .05, 1.45, .05, '#8a8f99', -.025, 0, -.025);
-  vox(g, .12, .18, .12, '#c3ced6', -.06, 1.45, -.15); return g;
+  const g = PR.micStand(); g.position.set(x, y, z); g.rotation.y = Math.PI; p.add(g); return g;
 }
 function axe(rol) { // guitarra o bajo colgado del músico
   const gl = S.gear ? S.gear[INST[rol].key] : 0, bass = rol === 'Bajo';
@@ -376,9 +370,15 @@ function buildVenue(kind) {
   vox(sc, 24, .3, 22, {sala:'#3b2f2a', bar:'#3b2a20', club:'#1b1622', teatro:'#4a2e1c', estadio:'#1e3a1e'}[kind], -4, -.3, -4);
   if (kind === 'sala') {
     vox(sc, 16, 6, .3, '#2a3440', 0, 0, -.3); vox(sc, .3, 6, 12, '#26303b', -.3, 0, 0); vox(sc, .3, 6, 12, '#26303b', 16, 0, 0);
-    for (let i = 0; i < 14; i++) for (let j = 0; j < 5; j++) vox(sc, .95, .95, .14, (i + j) % 2 ? '#323e4c' : '#2c3744', .5 + i * 1.07, .6 + j * 1.05, 0);
-    vox(sc, 2, 1.4, .1, '#3a2b20', 1, 3, .16); vox(sc, 1.6, .25, .12, '#ffd23f', 1.2, 3.8, .16); vox(sc, 1.2, .15, .12, '#f3eee6', 1.2, 3.4, .16);
-    vox(sc, 6, .05, 3.6, '#6b2f3a', 5, 0, 5.4);
+    deco(sc, (g, at) => {
+      const f = PR.foam(14, 5); f.position.set(.6, .55, 0); g.add(f);
+      const r = PR.rug(6.2, 3.6, 0x5a2a3a, 0x6b2f3a, 0xffd23f); r.position.set(8, 0, 7.4); g.add(r);
+      const pl = PR.plant(1.5); pl.position.set(15.3, 0, 7.5); g.add(pl);
+      const gs = PR.guitarStand(0x2f6fd1); gs.position.set(.7, 0, 7.6); gs.rotation.y = .6; g.add(gs);
+      g.add(PR.cables([[2.4, 2.2], [3, 4.5], [5.5, 5.6], [7.6, 5.2]]));
+      g.add(PR.cables([[13.7, 2.2], [13, 4.6], [10.5, 5.5], [8.6, 5.3]], 0x2a1a30));
+    });
+    [['rock', 1.2], ['punk', 14.2]].forEach(([k, x]) => { const p = PR.poster(k, 1.3, 1.8); p.position.set(x, 3.4, .25); sc.add(p); });
   } else if (kind === 'bar') {
     for (let r = 0; r < 13; r++) for (let b = -1; b < 11; b++) vox(sc, 1.9, .62, .3, (r + b) % 3 ? '#6a3226' : '#5a2a20', b * 2 + (r % 2), r * .7, -.3);
     const sign = textPlane('BAR', 3, 1.1, '#ff3b3b', '#120a0a'); sign.position.set(13, 5.2, .05); sc.add(sign);
@@ -419,7 +419,8 @@ function buildVenue(kind) {
   // escenario
   vox(sc, 14, h, 6.6, '#2b2233', 1, 0, -.2); vox(sc, 14, .08, .12, '#6a5a80', 1, h - .06, 6.3);
   vox(sc, 3.2, .5, 2.4, '#3d3248', 6.4, h, .4);
-  for (const [ax, w] of [[1.6, 1], [13.4, 1]]) { vox(sc, w, 1.4, .8, '#1b1b1b', ax, h, .8); vox(sc, w - .2, 1, .05, '#333', ax + .1, h + .2, 1.6); }
+  [2.1, 13.9].forEach(ax => { const c = PR.cab(1.05, 1.5); c.position.set(ax, h, 1.2); sc.add(c); });
+  [3.6, 12.4].forEach(ax => { const a = PR.amp(.9, .8); a.position.set(ax, h, 1.1); sc.add(a); });
   o.mic = micStand3(sc, 8, h, 5.2);
   o.kit = drumKit3(sc, 8, h + .5, 1.9);
   if (kind !== 'sala') for (let i = 0; i < 70; i++) { const p = crowdPerson(sc); p.position.set(R(-1, 17), 0, R(7.6, 14)); p.visible = false; o.crowd.push(p); }
@@ -460,11 +461,14 @@ function buildStudio() {
   const sc = newScene('#1f2a33', .75, .5), o = {sc, studio:true, faders:[]};
   vox(sc, 24, .3, 22, '#2b2233', -4, -.3, -4);
   vox(sc, 18, 6, .3, '#1f2a33', -1, 0, -.3);
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) vox(sc, .9, .9, .12, (i + j) % 2 ? '#26333e' : '#2b3a47', .3 + i * 1, 1 + j * 1.05, 0);
-  // consola, monitores, productor
-  vox(sc, 5, .9, 1.6, '#121018', .8, 0, 3.4); vox(sc, 5, .15, 1.6, '#2a2a2a', .8, .9, 3.4);
-  for (let i = 0; i < 14; i++) { vox(sc, .06, .04, 1, '#555', 1.1 + i * .33, 1.05, 3.6); o.faders.push(vox(sc, .16, .1, .16, i % 4 ? '#ffd23f' : '#ff3b3b', 1.05 + i * .33, 1.08, 3.9)); }
-  for (const mx of [.9, 5]) { vox(sc, .7, 1, .6, '#1b1b1b', mx, 1.05, 3.5); cyl(sc, .2, .05, '#444', mx + .35, 1.6, 4.12, Math.PI / 2); }
+  deco(sc, (g, at) => {
+    const f = PR.foam(7, 4, 0x26333e, 0x2b3a47); f.position.set(.3, .9, 0); g.add(f);
+    const c = PR.console(5); c.position.set(3.3, 0, 4.2); g.add(c);
+    [1.25, 5.35].forEach(x => { const m = PR.monitor(); m.position.set(x, 1.25, 3.75); m.rotation.y = x < 3 ? .25 : -.25; g.add(m); });
+    const ch = PR.chair(0x2a2a33); ch.position.set(3.3, 0, 6.2); g.add(ch);
+    const pl = PR.plant(1.2); pl.position.set(6.9, 0, 1); g.add(pl);
+  });
+  for (let i = 0; i < 14; i++) o.faders.push(vox(sc, .12, .1, .16, i % 4 ? '#ffd23f' : '#ff3b3b', 1.04 + i * .33, 1.02, 3.9));
   // pantalla con la onda de sonido
   o.wcv = document.createElement('canvas'); o.wcv.width = 512; o.wcv.height = 160; o.wtex = new THREE.CanvasTexture(o.wcv);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.3), new THREE.MeshBasicMaterial({map:o.wtex})); scr.position.set(3.3, 3, .2); sc.add(scr);
@@ -476,8 +480,12 @@ function buildStudio() {
   glass.position.set(7.75, 2.6, 4.2); sc.add(glass);
   sc.remove(sc.children[sc.children.length - 2]);
   vox(sc, .3, 1.1, 9, '#555', 7.6, 0, 0); vox(sc, .3, 1, 9, '#555', 7.6, 4.1, 0); vox(sc, .3, 5, .6, '#555', 7.6, 0, 0); vox(sc, .3, 5, .6, '#555', 7.6, 0, 8.4);
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) vox(sc, .85, .85, .12, (i + j) % 2 ? '#323e4c' : '#2c3744', 8.2 + i * .95, .5 + j * .95, .02);
-  vox(sc, 8, .05, 6, '#3b2f2a', 8, 0, 1);
+  deco(sc, (g, at) => {
+    const f = PR.foam(7, 5); f.position.set(8.2, .5, .02); g.add(f);
+    const r = PR.rug(6.5, 5, 0x3b2f2a, 0x4a3a30, 0xc9a06b); r.position.set(12, 0, 4); g.add(r);
+    const a = PR.amp(1, .9); a.position.set(14.6, 0, 6); a.rotation.y = -.5; g.add(a);
+    const gs = PR.guitarStand(0xffd23f); gs.position.set(9.2, 0, 6.6); gs.rotation.y = .5; g.add(gs);
+  });
   o.rec = textPlane('● REC', 2, .6, '#ff3b3b', '#120a0a'); o.rec.position.set(11.8, 5.4, .1); sc.add(o.rec);
   o.mic = micStand3(sc, 12, 0, 4.4); o.kit = drumKit3(sc, 12, 0, 2.2);
   return o;
@@ -639,6 +647,8 @@ const TEMPO = {};
 function isSlow(song) { if (!(song.id in TEMPO)) TEMPO[song.id] = makeTune(song).bpm; return TEMPO[song.id] < 100; }
 
 // ---------- Etapa 3: una escena 3D para cada solapa ----------
+// arma un grupo de decorado con props.js y lo hornea en una sola malla
+function deco(sc, fn) { const g = new THREE.Group(); fn(g, LP.at); const b = PR.bake(g); sc.add(b); return b; }
 function room(o, wall, floor) { vox(o.sc, 24, .3, 20, floor, -4, -.3, -4); vox(o.sc, 24, 9, .3, wall, -4, 0, -.3); }
 function setCam(p, l) { T3.cam.position.set(p[0], p[1], p[2]); T3.cam.lookAt(l[0], l[1], l[2]); }
 function partyBurst(o, x, y, z, n) {
@@ -663,8 +673,11 @@ function buildBanda() {
   const sc = newScene('#16243a', .85, .55), o = {sc};
   vox(sc, 24, .3, 20, '#2e5a8a', -4, -.3, -4); vox(sc, 24, 9, .3, '#2e5a8a', -4, 0, -.3);
   for (let i = 0; i < 6; i++) vox(sc, 24, .12, .12, '#3366a0', -4, .02 + i * .1, i * .1);
+  deco(sc, (g, at) => {
+    const b = PR.backdrop(12, 5.5, 0x5f8fc0); b.position.set(8, 0, .4); g.add(b);
+  });
   vox(sc, 9.4, .25, 2.6, '#1d3d63', 3.3, 0, 2.6);
-  for (const sx of [1, 14.4]) { vox(sc, .08, 3, .08, '#555', sx + .3, 0, 5); vox(sc, 1.2, 1.2, .2, '#f3eee6', sx - .25, 3, 4.9, null, '#cfcfcf'); }
+  [[1.4, .6], [14.6, -.6]].forEach(([x, r]) => { const s = PR.softbox(); s.position.set(x, 0, 5.2); s.rotation.y = r; sc.add(s); });
   vox(sc, .5, .4, .8, '#1b1b1b', 7.75, 1.3, 9.2); vox(sc, .08, 1.3, .08, '#555', 7.96, 0, 9.5);
   return o;
 }
@@ -694,12 +707,18 @@ function frameBanda(t, dt) {
 function buildCasting() {
   const sc = newScene('#2a3440', .7, .45), o = {sc};
   room(o, '#2a3440', '#3b2f2a');
-  for (let i = 0; i < 14; i++) for (let j = 0; j < 5; j++) vox(sc, .95, .95, .14, (i + j) % 2 ? '#323e4c' : '#2c3744', .5 + i * 1.07, .6 + j * 1.05, 0);
+  deco(sc, (g, at) => {
+    const f = PR.foam(14, 5); f.position.set(.6, .55, 0); g.add(f);
+    [3.9, 12.1].forEach(x => { const c = PR.cab(.9, 1.3); c.position.set(x, 0, 2.6); c.rotation.y = x < 8 ? .3 : -.3; g.add(c); });
+    const pl = PR.plant(1.4); pl.position.set(15, 0, 7.5); g.add(pl);
+  });
   vox(sc, 4.6, .4, 3.2, '#3d3248', 5.7, 0, 1.4); vox(sc, 4.6, .06, .1, '#ffd23f', 5.7, .38, 4.55);
   const sp = new THREE.SpotLight('#ffffff', 1.6, 14, .4, .5); sp.position.set(8, 7, 3); sp.target.position.set(8, 0, 3); sc.add(sp, sp.target);
   o.glow = new THREE.PointLight('#ffffff', 1.4, 6); o.glow.position.set(8, 3.2, 4); sc.add(o.glow);
-  vox(sc, 6, .12, 1.2, '#6b4423', 5, .95, 7.2); for (const lx of [5.2, 10.7]) vox(sc, .12, .95, .12, '#4a2e17', lx, 0, 7.8);
-  for (let i = 0; i < 3; i++) { vox(sc, .7, .45, .7, '#1b1b1b', 5.6 + i * 2, 0, 8.4); vox(sc, .7, .8, .15, '#1b1b1b', 5.6 + i * 2, .45, 9); vox(sc, .5, .06, .35, '#f4ecd8', 5.7 + i * 2, 1.08, 7.4); }
+  deco(sc, (g, at) => {
+    const d = PR.desk(6.2, 1.2, 1.07); d.position.set(8, 0, 7.8); g.add(d);
+    for (let i = 0; i < 3; i++) { const c = PR.chair(); c.position.set(5.95 + i * 2, 0, 8.85); c.rotation.y = Math.PI; g.add(c); g.add(at(LP.cbox(.5, .02, .35, 0xf4ecd8), 5.95 + i * 2, 1.08, 7.55, 0, (i - 1) * .2, 0)); }
+  });
   o.mic = micStand3(sc, 8, .4, 3.7); o.kit = drumKit3(sc, 8, .4, 2.6);
   return o;
 }
@@ -755,13 +774,21 @@ function buildStore() {
   for (let i = 1; i <= 4; i++) {
     const g = new THREE.Group(); g.position.set(1.4 + i * 2.2, 3.1, .45); sc.add(g);
     const c = GEAR_T.col[i];
-    vox(g, .12, 1.3, .1, '#c9a06b', -.06, .2, 0); vox(g, .7, .7, .16, c, -.35, -.55, -.03, null, i === 4 ? '#5a4500' : null); vox(g, .85, .55, .16, c, -.42, -.95, -.03, null, i === 4 ? '#5a4500' : null);
-    vox(g, .2, .2, .17, '#121018', -.1, -.75, -.03); vox(g, .3, .1, .3, '#2a2033', -.15, 1.5, -.2);
+    const gt = LP.guitar(PR.hex(c), 0xe8c890); gt.scale.setScalar(2.7); gt.position.set(0, -.95, 0); g.add(gt);
+    vox(g, .3, .08, .3, '#2a2033', -.15, 1.55, -.2);
     o.wall.push(g);
   }
   drumKit3(sc, 2.4, 0, 4.2);
-  for (const [ax, ah] of [[13.3, 1], [14.4, 1.4], [13.6, 2.4]]) vox(sc, 1, ah * .7, .8, '#1b1b1b', ax, ah === 2.4 ? 1 : 0, 1.4);
-  vox(sc, 3.4, 1.1, 1.3, '#4a2e1c', 10.6, 0, 5.4); vox(sc, 3.4, .1, 1.3, '#6b4423', 10.6, 1.1, 5.4); vox(sc, .7, .5, .6, '#2a2a2a', 12.9, 1.2, 5.6); vox(sc, .5, .08, .3, '#3fd28a', 13, 1.62, 5.75, null, '#1b6b40');
+  deco(sc, (g, at) => {
+    const a1 = PR.amp(1.2, 1); a1.position.set(13.6, 0, 1.8); g.add(a1);
+    const a2 = PR.amp(1, .8, 0xe8e0d0, 0x8a7a6a); a2.position.set(13.6, 1.05, 1.8); g.add(a2);
+    const c1 = PR.cab(1.1, 1.8, 0x1b1b1f); c1.position.set(15.1, 0, 1.8); g.add(c1);
+    const ct = PR.counter(3.4); ct.position.set(12.3, 0, 6.05); g.add(ct);
+    const rg = PR.register(); rg.position.set(13.2, 1.12, 6.05); rg.rotation.y = Math.PI; g.add(rg);
+    const r = PR.rug(5, 3.5, 0x2e5a3f, 0x3a6a4a, 0xe8c15a); r.position.set(7.5, 0, 6); g.add(r);
+    const pl = PR.plant(1.3); pl.position.set(.6, 0, 8.5); g.add(pl);
+  });
+  [['festival', 3.4], ['cumbia', 11.9]].forEach(([k, x]) => { const p = PR.poster(k, 1.2, 1.7); p.position.set(x, 5.3, .2); sc.add(p); });
   o.keeper = {g:makeChar({look:{hair:'#8a8f99', shirt:'#2e7d4f', skin:'#f2c28b', long:false}})}; sc.add(o.keeper.g);
   cyl(sc, .8, .6, '#2a2033', 7.5, .3, 5.2); cyl(sc, .7, .06, '#ffd23f', 7.5, .62, 5.2, 0, '#5a4500');
   o.disp = new THREE.Group(); o.disp.position.set(7.5, 1.8, 5.2); sc.add(o.disp);
@@ -790,11 +817,15 @@ function buildComposeRoom() {
   const sc = newScene('#3b2f4a', .85, .55), o = {sc};
   room(o, '#3b2f4a', '#5a3d2b');
   for (let x = -3.5; x < 20; x += 1) vox(sc, .5, 9, .05, '#43354f', x, 0, 0);
-  vox(sc, 6.4, .05, 4.2, '#a3243a', 4.8, 0, 2.6);
-  vox(sc, .1, .95, .1, '#666', 7, 0, 1.5); vox(sc, .1, .95, .1, '#666', 8.9, 0, 1.5);
-  vox(sc, 2.6, .2, .7, '#1b1b1b', 6.7, .95, 1.2); vox(sc, 2.4, .06, .3, '#f3eee6', 6.8, 1.15, 1.55);
-  for (let i = 0; i < 9; i++) if (i % 7 !== 2) vox(sc, .08, .07, .16, '#1b1b1b', 6.95 + i * .25, 1.17, 1.55);
-  vox(sc, .6, .75, .05, '#f3eee6', 7.7, 1.15, 1.27);
+  deco(sc, (g, at) => {
+    const r = PR.rug(6.4, 4.2); r.position.set(8, 0, 4.7); g.add(r);
+    const kb = PR.keyboardStand(); kb.scale.set(2.6, 1.1, 1.6); kb.position.set(8, 0, 1.6); g.add(kb);
+    g.add(at(LP.cbox(.6, .75, .04, 0xf3eee6), 8, 1.6, 1.3, -.2, 0, 0));
+    const pl = PR.plant(1.5); pl.position.set(14.8, 0, 1.2); g.add(pl);
+    const a = PR.amp(.9, .8); a.position.set(11.6, 0, 1.4); a.rotation.y = -.3; g.add(a);
+  });
+  [['tango', 3.2], ['rock', 12.8]].forEach(([k, x]) => { const p = PR.poster(k, 1.3, 1.8); p.position.set(x, 3.6, .1); sc.add(p); });
+  pfAdd(sc, 'lounge', 2.4, 0, 3.6, Math.PI / 2 - .3); pfAdd(sc, 'lamp', 1.2, 0, 1.4); pfAdd(sc, 'shelf', 14, 0, .3, 0, 1.3);
   return o;
 }
 function frameCompose(t, dt) {
@@ -819,14 +850,18 @@ function frameCompose(t, dt) {
 function buildRecords() {
   const sc = newScene('#1d1926', 1, .6), o = {sc};
   room(o, '#2f2940', '#2a2033');
-  vox(sc, 4.6, 1, 2.4, '#6b4423', 5.7, 0, 3.2);
-  vox(sc, 2.6, .3, 1.9, '#2a2a2a', 6.3, 1, 3.45); vox(sc, 2.6, .04, 1.9, '#3a3a3a', 6.3, 1.3, 3.45);
+  deco(sc, (g, at) => {
+    const tt = PR.turntable(); tt.position.set(8, 0, 4.4); g.add(tt);
+    [[3.6, 7], [12.4, 7.2]].forEach(([x, z], i) => { const c = PR.crate(); c.position.set(x, 0, z); c.rotation.y = i ? -.3 : .3; g.add(c); });
+    const r = PR.rug(6, 3.4, 0x2a2238, 0x3a2f4a, 0xff7cc0); r.position.set(8, 0, 7.2); g.add(r);
+  });
+  pfAdd(sc, 'jukebox', 15.4, 0, 6.4, -Math.PI / 2.5, 1.3); pfAdd(sc, 'boombox', 1.4, 0, 7.5, .5, 1.3);
   o.vinyl = new THREE.Group(); o.vinyl.position.set(7.3, 1.38, 4.4); sc.add(o.vinyl);
-  cyl(o.vinyl, .78, .04, '#121018', 0, 0, 0); for (let r = .35; r < .75; r += .12) cyl(o.vinyl, r, .045, '#1f1d26', 0, 0, 0);
+  o.vinyl.add(PR.vinyl());
   o.label = cyl(o.vinyl, .26, .05, '#ff3b3b', 0, .01, 0); vox(o.vinyl, .1, .02, .5, '#f3eee6', -.05, .035, .05);
   vox(sc, .12, .25, .12, '#8a8f99', 8.6, 1.3, 3.7); o.arm = vox(sc, 1.1, .06, .08, '#c3ced6', 7.6, 1.5, 3.8);
   o.spk = [];
-  for (const sx of [2.4, 12.4]) { const g = new THREE.Group(); g.position.set(sx + .65, 0, 3.9); sc.add(g); vox(g, 1.3, 2.6, 1.1, '#1b1b1b', -.65, 0, -.55); cyl(g, .42, .06, '#333', 0, 1.7, .57, Math.PI / 2); cyl(g, .2, .06, '#444', 0, .7, .57, Math.PI / 2); o.spk.push(g); }
+  for (const sx of [2.4, 12.4]) { const g = new THREE.Group(); g.position.set(sx + .65, 0, 3.9); sc.add(g); g.add(PR.cab(1.3, 2.6)); o.spk.push(g); }
   o.bcv = document.createElement('canvas'); o.bcv.width = 768; o.bcv.height = 420; o.btex = new THREE.CanvasTexture(o.bcv);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.83), new THREE.MeshBasicMaterial({map:o.btex})); board.position.set(8, 4.3, .1); sc.add(board);
   vox(sc, 7.3, 4.1, .1, '#121018', 4.35, 2.25, -.02);
@@ -880,8 +915,9 @@ function buildDiary() {
   vox(sc, 6.6, .05, 4.1, '#8e1b2a', 4.7, .4, 1.35); vox(sc, .12, .07, 3.9, '#c9a06b', 7.94, .43, 1.45);
   o.pen = new THREE.Group(); sc.add(o.pen); const pm = cyl(o.pen, .06, 1.3, '#3b5a9a', 0, .65, 0); pm.rotation.z = .5; cyl(o.pen, .03, .15, '#c3ced6', -.32, .08, 0).rotation.z = .5;
   const lamp = new THREE.PointLight('#ffd27a', 1.5, 12); lamp.position.set(3, 4, 2); sc.add(lamp);
-  vox(sc, .1, 3, .1, '#888', 2.2, .4, .5); vox(sc, 1.1, .5, .8, '#ffd23f', 1.7, 3.2, .3, null, '#8a6a00');
-  cyl(sc, .45, .9, '#f3eee6', 13, .85, 3.6); cyl(sc, .38, .02, '#3a2414', 13, 1.3, 3.6); vox(sc, .12, .5, .12, '#f3eee6', 13.42, .8, 3.54);
+  const dl = PR.lampDesk(); dl.scale.setScalar(3.6); dl.position.set(2.4, .4, .8); sc.add(dl);
+  const mg = PR.mug(); mg.position.set(13, .4, 3.6); sc.add(mg);
+  const pl = PR.plant(1.6); pl.position.set(15, .4, .6); sc.add(pl);
   vox(sc, 1.6, .25, 2.2, '#2e5a8a', 12.2, .4, 6); vox(sc, 1.6, .2, 2.2, '#c0392b', 12.3, .65, 6.1);
   return o;
 }
