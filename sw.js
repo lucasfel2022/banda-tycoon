@@ -1,10 +1,11 @@
 // Banda Tycoon · service worker
 // Guarda el juego en el celular para que abra rápido y ande sin internet.
 // Cambiá VERSION en cada actualización para que los jugadores reciban la nueva.
-const VERSION = 'bt-1.4.0';
+const VERSION = 'bt-1.5.0';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'three.min.js',
-  'js/data.js', 'js/logic.js', 'js/audio.js', 'js/ui.js', 'js/quality.js', 'js/scene2d.js', 'js/scene3d.js', 'js/chars.js', 'js/title3d.js', 'js/logo.js', 'fonts/bungee.woff2', 'fonts/monoton.woff2',
-  'js/save.js', 'js/career.js', 'js/pwa.js', 'js/main.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'js/data.js', 'js/logic.js', 'js/audio.js', 'js/ui.js', 'js/quality.js', 'js/scene2d.js', 'js/scene3d.js', 'js/vendor/GLTFLoader.js', 'js/chars.js', 'js/title3d.js', 'js/logo.js', 'fonts/bungee.woff2', 'fonts/monoton.woff2',
+  'js/save.js', 'js/career.js', 'js/pwa.js', 'js/main.js', 'models/opera-proscenium-arch-19e969.json', 'models/proscenium-curtain-bay-4fac1f.json', 'models/stage-lighting-truss-run-34a824.json', 'models/painted-cyclorama-backdrop-a50fc3.json', 'models/concert-seat-row-b11dd8.json', 'models/baroque-panelled-wall-8658ed.json', 'models/concert-hall-floor-tile-c35ae9.json', 'models/hall-stage-deck-1f5a11.json', 'models/stage-riser-deck-6f7c04.json', 'models/stage-stair-unit-63da58.json', 'models/vintage-microphone-stand-c5ba82.json',
+  'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
