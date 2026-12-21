@@ -13,6 +13,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Banda Tycoon 3D</title>
 <meta name="claude:search" content="Versión 3D voxel de un juego de gestión de bandas, al estilo de Band Stars o Game Dev Tycoon con gráficos de cubitos tipo Minecraft o Crossy Road. La casa de la banda es una maqueta 3D con objetos clickeables y músicos que pasean, componen y descansan; componés mezclando géneros, ensayás, grabás, tocás shows y subís de nivel hasta llenar un estadio.">
+<style>
+@font-face{font-family:Bungee;src:url(fonts/bungee.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Monoton;src:url(fonts/monoton.woff2) format('woff2');font-display:swap}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -170,7 +174,7 @@ main{max-width:1240px;margin:0 auto;padding:12px 16px 40px}
 }
 </style>
 <main id="view"></main>
-<div class="wrap"><p class="note">Banda Tycoon v1.3 · la partida se guarda en este navegador · <button id="menuBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Menú principal</button> <button id="saveBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Guardar / cargar partida</button> <button id="statBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Estadísticas</button> <button id="achBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Logros</button> <button id="qualBtn" style="min-height:32px;padding:4px 10px;font-size:13px">⚙️ Gráficos</button> <button id="reset" style="min-height:32px;padding:4px 10px;font-size:13px">Empezar de nuevo</button></p></div>
+<div class="wrap"><p class="note">Banda Tycoon v1.4 · la partida se guarda en este navegador · <button id="menuBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Menú principal</button> <button id="saveBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Guardar / cargar partida</button> <button id="statBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Estadísticas</button> <button id="achBtn" style="min-height:32px;padding:4px 10px;font-size:13px">Logros</button> <button id="qualBtn" style="min-height:32px;padding:4px 10px;font-size:13px">⚙️ Gráficos</button> <button id="reset" style="min-height:32px;padding:4px 10px;font-size:13px">Empezar de nuevo</button></p></div>
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(8,6,12,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
@@ -189,8 +193,34 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border
 #title{position:fixed;inset:0;z-index:20;background:#0d0a14;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 #title.off{display:none}
 .tbox{text-align:center;max-width:620px;width:100%}
-.logo{font-family:'Pixelify Sans',monospace;font-weight:700;line-height:.9;margin:0;color:var(--sup);font-size:clamp(56px,14vw,120px);text-shadow:4px 4px 0 var(--acc),8px 8px 0 #5a1020}
-.logo span{display:block;color:var(--ink);font-size:.62em;text-shadow:3px 3px 0 #3b5a9a,6px 6px 0 #1d2a55}
+.logo{margin:0 auto;max-width:520px}
+.logo canvas{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+#tcv{position:absolute;inset:0;width:100%;height:100%;display:none}
+.tbox{position:relative;z-index:1}
+.tspace{display:none}
+/* con la escena 3D atrás */
+#title.t3{background:#0b0a1c;padding:0}
+#title.t3 #tcv{display:block}
+#title.t3 .eq{display:none}
+#title.t3 .tbox{padding:16px 20px 20px}
+#title.t3 .logo{max-width:380px}
+#title.t3 .tag2{margin:6px 0 14px}
+#title.t3 .tbtns{gap:8px}
+#title.t3 .tbtns button{min-height:46px}
+@media(max-height:500px){#title.t3 .logo{max-width:230px}#title.t3 .tag2{display:none}#title.t3 .tbtns button{min-height:40px;font-size:15px}}
+#title.t3 .tag2{color:#e8e0f0;text-shadow:0 2px 6px #000}
+#title.t3 .tbtns button{background:rgba(24,18,36,.82);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.12)}
+#title.t3 .tbtns .go1{background:var(--acc)}
+#title.t3 .credit{color:#b8aec8;text-shadow:0 1px 4px #000}
+@media(min-aspect-ratio:23/20){
+  #title.t3{justify-content:flex-start;align-items:stretch}
+  #title.t3 .tbox{max-width:420px;margin-left:3vw;display:flex;flex-direction:column;justify-content:safe center;background:linear-gradient(90deg,rgba(11,10,28,.85),rgba(11,10,28,.55) 75%,transparent);min-height:100%}
+}
+@media(max-aspect-ratio:4/5){
+  #title.t3{align-items:flex-start}
+  #title.t3 .tspace{display:block;height:30vh}
+  #title.t3 .tbox{background:linear-gradient(180deg,rgba(11,10,28,.7),transparent 28%,transparent 52%,rgba(11,10,28,.9) 62%)}
+}
 .eq{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:64px;margin:26px 0 10px}
 .eq i{width:14px;background:var(--acc);border-radius:2px;animation:eq 1s ease-in-out infinite}
 .eq i:nth-child(3n){background:var(--sup)}.eq i:nth-child(4n){background:#5fb4ff}
@@ -201,12 +231,13 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border
 .tbtns .go1{background:var(--acc);color:#fff}
 .credit{color:#6f6680;font-size:13px;margin-top:22px}
 </style>
-<div id="title"><div class="tbox">
-  <h1 class="logo">BANDA<span>TYCOON</span></h1>
+<div id="title"><canvas id="tcv" aria-hidden="true"></canvas><div class="tbox">
+  <h1 class="logo"><canvas id="logo" width="1200" height="640" role="img" aria-label="Banda Tycoon"></canvas></h1>
+  <div class="tspace" aria-hidden="true"></div>
   <div class="eq" aria-hidden="true"></div>
   <p class="tag2">Armá tu banda. Componé, grabá y tocá. Llená el estadio.</p>
   <div class="tbtns" id="tbtns"></div>
-  <p class="credit">v1.3 · Hecho en Argentina · Música y gráficos generados por el juego</p>
+  <p class="credit">v1.4 · Hecho en Argentina · Música y gráficos generados por el juego</p>
 </div></div>
 <div class="ov" id="ov"><div class="box" id="box"></div></div>
 
@@ -218,6 +249,9 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border
 <script src="js/quality.js"></script>
 <script src="js/scene2d.js"></script>
 <script src="js/scene3d.js"></script>
+<script src="js/chars.js"></script>
+<script src="js/title3d.js"></script>
+<script src="js/logo.js"></script>
 <script src="js/save.js"></script>
 <script src="js/career.js"></script>
 <script src="js/pwa.js"></script>

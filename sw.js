@@ -1,9 +1,9 @@
 // Banda Tycoon · service worker
 // Guarda el juego en el celular para que abra rápido y ande sin internet.
 // Cambiá VERSION en cada actualización para que los jugadores reciban la nueva.
-const VERSION = 'bt-1.3.0';
+const VERSION = 'bt-1.4.0';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'three.min.js',
-  'js/data.js', 'js/logic.js', 'js/audio.js', 'js/ui.js', 'js/quality.js', 'js/scene2d.js', 'js/scene3d.js',
+  'js/data.js', 'js/logic.js', 'js/audio.js', 'js/ui.js', 'js/quality.js', 'js/scene2d.js', 'js/scene3d.js', 'js/chars.js', 'js/title3d.js', 'js/logo.js', 'fonts/bungee.woff2', 'fonts/monoton.woff2',
   'js/save.js', 'js/career.js', 'js/pwa.js', 'js/main.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
