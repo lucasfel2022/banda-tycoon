@@ -10,9 +10,14 @@ const PF_MODELS = {
   arch:'opera-proscenium-arch-19e969', curtain:'proscenium-curtain-bay-4fac1f', truss:'stage-lighting-truss-run-34a824',
   cyclo:'painted-cyclorama-backdrop-a50fc3', seats:'concert-seat-row-b11dd8', wall:'baroque-panelled-wall-8658ed',
   floor:'concert-hall-floor-tile-c35ae9', deck:'hall-stage-deck-1f5a11', riser:'stage-riser-deck-6f7c04',
-  stair:'stage-stair-unit-63da58', mic:'vintage-microphone-stand-c5ba82'
+  stair:'stage-stair-unit-63da58', mic:'vintage-microphone-stand-c5ba82',
+  // bar, club, estadio y casa
+  barCounter:'bar-counter-run-ab3b08', backBar:'back-bar-shelf-and-f5f279', stool:'bar-stool-0de3c8', jukebox:'jukebox-1e2ea6',
+  onyxBar:'backlit-onyx-back-bar-0cb6e3', lounge:'lounge-sofa-c34b3e', partySpk:'portable-party-speaker-92cdc1', neonPylon:'neon-sign-pylon-dcc03c',
+  stands:'grandstand-seating-run-fc9023', mast:'floodlight-mast-4482be', roof:'stand-roof-run-cfd457',
+  lamp:'arc-floor-lamp-fa0b5f', shelf:'library-shelf-run-570904', boombox:'boombox-d0048f'
 };
-const PF_CREDIT = 'Teatro: Opera Proscenium Arch, Proscenium Curtain Bay, Stage Lighting Truss Run, Painted Cyclorama Backdrop, Concert Seat Row, Baroque Panelled Wall, Concert Hall Floor Tile, Hall Stage Deck, Stage Riser Deck, Stage Stair Unit y Vintage Microphone Stand, de Polyfork (polyfork.dev), CC BY 4.0. Modificados: telón central quitado, colores ajustados.';
+const PF_CREDIT = 'Opera Proscenium Arch, Proscenium Curtain Bay, Stage Lighting Truss Run, Painted Cyclorama Backdrop, Concert Seat Row, Baroque Panelled Wall, Concert Hall Floor Tile, Hall Stage Deck, Stage Riser Deck, Stage Stair Unit, Vintage Microphone Stand, Bar Counter Run, Back-Bar Shelf and Mirror, Bar Stool, Jukebox, Backlit Onyx Back-Bar Run, Lounge Sofa, Portable Party Speaker, Neon Sign Pylon, Grandstand Seating Run, Floodlight Mast, Stand Roof Run, Arc Floor Lamp, Library Shelf Run y Boombox, de Polyfork (polyfork.dev), licencia CC BY 4.0. Modificados: telón central del arco quitado, colores ajustados, convertidos a glTF.';
 
 function titleBandStyles() {
   // si hay partida guardada, la banda del menú se viste según el género favorito de cada integrante

@@ -59,6 +59,7 @@ function init3d() {
   const tvLight = new THREE.PointLight('#5fb4ff', 0, 6); tvLight.position.set(12.1, 1.3, 6.6); sc.add(tvLight);
   Object.assign(T3, {R3, sc, cam, amb, sun, lamp, tvLight, box, cvs, ray:new THREE.Raycaster(), mouse:new THREE.Vector2()});
   buildRoom();
+  houseDecor(sc);
   T3.dyn = new THREE.Group(); sc.add(T3.dyn);
   const rs = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; R3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   new ResizeObserver(rs).observe(box); rs();
@@ -366,7 +367,7 @@ function crowdPerson(sc) {
   g.traverse(o => { o.castShadow = false; });
   sc.add(g); return g;
 }
-const VCAM = {sala:[[8, 5.2, 12.5], [8, 2, 2.5]], bar:[[8, 5.5, 16], [8, 2.3, 3]], club:[[8, 6, 17], [8, 2.5, 3]], teatro:[[8, 6.5, 18.5], [8, 2.7, 3]], estadio:[[8, 8.5, 25], [8, 3.6, 3]], studio:[[9, 5.5, 15.5], [8, 2.2, 3]]};
+const VCAM = {sala:[[8, 5.2, 12.5], [8, 2, 2.5]], bar:[[8, 6.2, 20.5], [8, 2.3, 3]], club:[[8, 6.6, 21], [8, 2.5, 3]], teatro:[[8, 6.5, 18.5], [8, 2.7, 3]], estadio:[[8, 8.5, 25], [8, 3.6, 3]], studio:[[9, 5.5, 15.5], [8, 2.2, 3]]};
 function buildVenue(kind) {
   const night = kind !== 'sala';
   const sc = newScene({sala:'#2a3440', bar:'#2a1612', club:'#0d0a14', teatro:'#1a0a0e', estadio:'#070b22'}[kind], night ? .45 : .8, night ? .35 : .55);
@@ -423,7 +424,37 @@ function buildVenue(kind) {
   o.kit = drumKit3(sc, 8, h + .5, 1.9);
   if (kind !== 'sala') for (let i = 0; i < 70; i++) { const p = crowdPerson(sc); p.position.set(R(-1, 17), 0, R(7.6, 14)); p.visible = false; o.crowd.push(p); }
   o.crowd.sort((a, b) => a.position.z - b.position.z);
+  venueDecor(o, kind);
   return o;
+}
+// muebles de Polyfork (si el cargador está y los modelos cargan; si no, queda la escena voxel)
+const pfOK = () => THREE.GLTFLoader && typeof pfPut === 'function';
+function pfAdd(sc, key, x, y, z, ry, s, cb) { if (pfOK()) pfPut(sc, key, x, y, z, ry, s, cb).catch(() => {}); }
+function houseDecor(sc) {
+  pfAdd(sc, 'lamp', .8, 0, 7.1, 0);
+  pfAdd(sc, 'shelf', .2, 0, 8.6, Math.PI / 2, 1.2);
+  pfAdd(sc, 'boombox', 2.6, 0, 8.6, .6, 1.1);
+}
+function venueDecor(o, kind) {
+  const sc = o.sc, h = o.h;
+  if (kind === 'bar') {
+    // barra con banquetas a la izquierda del escenario y la rocola a la derecha
+    for (let z = 1.5; z <= 5.5; z += 2) { pfAdd(sc, 'barCounter', -.9, 0, z, Math.PI / 2); pfAdd(sc, 'backBar', -2.3, 0, z, Math.PI / 2); }
+    [1.2, 2.4, 3.6, 4.8, 6].forEach(z => pfAdd(sc, 'stool', .2, 0, z, -Math.PI / 2));
+    pfAdd(sc, 'jukebox', 16.1, 0, 6.6, -Math.PI / 2.4, 1.2);
+  } else if (kind === 'club') {
+    for (let z = 1.5; z <= 5.5; z += 2) pfAdd(sc, 'onyxBar', 16.6, 0, z, -Math.PI / 2);
+    [2.5, 5.2].forEach(z => pfAdd(sc, 'lounge', -.3, 0, z, Math.PI / 2));
+    [[.2, 6.6], [15.8, 6.6]].forEach(([x, z]) => pfAdd(sc, 'neonPylon', x, 0, z, 0, 1.2));
+    [[3, 6.9], [13, 6.9]].forEach(([x, z]) => pfAdd(sc, 'partySpk', x, 0, z, 0, 1.3));
+  } else if (kind === 'estadio') {
+    // tribunas con techo a los dos costados y torres de luz atrás
+    for (let z = -4; z <= 14; z += 1) {
+      pfAdd(sc, 'stands', -5.8, 0, z, Math.PI / 2); pfAdd(sc, 'stands', 21.8, 0, z, -Math.PI / 2);
+      if (z % 2 === 0) { pfAdd(sc, 'roof', -6.3, 0, z, Math.PI / 2, [2, 1, 1]); pfAdd(sc, 'roof', 22.3, 0, z, -Math.PI / 2, [2, 1, 1]); }
+    }
+    [[-4, -5], [20, -5]].forEach(([x, z]) => pfAdd(sc, 'mast', x, 0, z, 0, 1.1));
+  }
 }
 function buildStudio() {
   const sc = newScene('#1f2a33', .75, .5), o = {sc, studio:true, faders:[]};
