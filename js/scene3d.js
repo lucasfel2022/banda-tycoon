@@ -162,34 +162,41 @@ function rebuildDyn() {
   vox(d, aw, aw * .9, .6, '#1b1b1b', 11.9 - aw, 0, .2, 'tienda'); vox(d, aw - .2, .12, .05, '#555', 12 - aw, aw * .9 - .2, .8, 'tienda');
   vox(d, aw * .6, aw * .45, .04, '#333', 11.9 - aw * .8, .12, .8, 'tienda');
 }
-// Músico voxel con piernas, brazos y cabeza articulados
+// Músico low-poly (personajes nuevos de chars.js). Se viste según su género favorito,
+// usa sus colores de pelo, piel y remera, y suma los accesorios de su rareza.
+// Devuelve las mismas articulaciones que usaba el muñeco voxel: piernas, brazos, cabeza y ojos.
+const FEMALE = ['Sofi', 'Vale', 'Cami', 'Juli', 'Flor', 'Mica', 'Lola'];
+function lpSpec(m) {
+  const L = m.look || {}, fav = m.fav || 'rock', fem = FEMALE.includes(m.name);
+  const hex = c => typeof c === 'string' ? parseInt(c.slice(1), 16) : c;
+  const o = {skin:hex(L.skin || '#d9a06b'), hairCol:hex(L.hair || '#2b1d1a'), topCol:hex(L.shirt || '#3b5a9a'), female:fem,
+    hair:L.long ? 'largo' : (fem ? 'trenzas' : 'corto'), legsCol:0x2f4f86, shoeCol:0x2a1d14};
+  const g = {
+    rock() { o.legsCol = 0x2f4f86; o.boots = true; o.belt = 0x3a2a1a; },
+    metal() { o.hair = 'largo'; o.topCol = 0x1b1b1f; o.legsCol = 0x1b1b1f; o.boots = true; o.studs = true; o.shoeCol = 0x111111; },
+    cumbia() { o.stripes = 0xf2f2ee; o.shortSleeve = true; o.shortLegs = true; o.legsCol = 0x1d1d24; o.shoeCol = 0xf4f4f4; if (!fem) o.hat = 'gorra', o.hatCol = 0xf2f2f2; },
+    reggae() { o.hair = 'rulos'; o.shortSleeve = true; o.stripes = 0xffd23f; o.legsCol = 0x3a5a2a; o.shortLegs = !fem; o.shoeCol = 0x8a5a2a; },
+    punk() { o.hair = 'cresta'; o.studs = true; o.shortSleeve = true; o.legsCol = 0xa3262c; o.boots = true; o.shoeCol = 0x111111; o.belt = 0x111111; },
+    tango() { o.hair = fem ? 'largo' : 'engominado'; o.jacket = true; o.jacketCol = 0x35353c; o.legsCol = 0x35353c; o.shoeCol = 0x0f0f0f; o.tie = 0x7a1520; if (!fem) { o.hat = 'sombrero'; o.hatCol = 0x2b2b30; o.mustache = true; } },
+    folklore() { o.hat = 'sombrero'; o.hatCol = 0x5a3a20; o.legsCol = 0x4a3a2a; o.boots = true; o.shoeCol = 0x3a2414; o.belt = 0x8a5a2a; },
+    pop() { o.shortSleeve = true; o.legsCol = 0xf2f2ee; o.shoeCol = 0xff7cc0; },
+    trap() { o.chain = 0xd9a520; o.legsCol = 0x2a2a33; o.shoeCol = 0xf4f4f4; },
+    electro() { o.glasses = 0x5fb4ff; o.legsCol = 0x1d1d24; o.shoeCol = 0xf4f4f4; }
+  };
+  (g[fav] || g.rock)();
+  // rareza: raro = gorra, épico = vincha y cadena, leyenda = campera de cuero, lentes y cadena
+  if (m.rar === 'raro') { o.hat = 'gorra'; o.hatCol = hex(RAR.raro.c); }
+  if (m.rar === 'epico') { o.hat = 'vincha'; o.hatCol = hex(RAR.epico.c); o.chain = 0xd9a520; }
+  if (m.rar === 'leyenda') { o.jacket = true; o.jacketCol = 0x1b1b1f; o.glasses = 0x111111; o.chain = 0xd9a520; }
+  if (o.hat && o.hair === 'cresta') o.hat = null;
+  return o;
+}
 function makeChar(m) {
-  const L = m.look, g = new THREE.Group();
-  const part = (w, h, d, c, x, y, z, parent) => { const p = new THREE.Group(); p.position.set(x, y, z); const mm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); mm.position.y = -h / 2; mm.castShadow = true; p.add(mm); (parent || g).add(p); return p; };
-  const legL = part(.22, .68, .24, '#2a3f6e', -.13, .72, 0), legR = part(.22, .68, .24, '#2a3f6e', .13, .72, 0);
-  [legL, legR].forEach(l => { const s = new THREE.Mesh(new THREE.BoxGeometry(.24, .12, .32), mat('#1b1b1b')); s.position.set(0, -.65, .04); s.castShadow = true; l.add(s); });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(.6, .62, .34), mat(L.shirt)); body.position.y = 1.02; body.castShadow = true; g.add(body);
-  const sleeve = m.rar === 'leyenda' ? '#1b1b1b' : L.shirt;
-  const armL = part(.16, .56, .18, sleeve, -.39, 1.31, 0), armR = part(.16, .56, .18, sleeve, .39, 1.31, 0);
-  [armL, armR].forEach(a => { const hnd = new THREE.Mesh(new THREE.BoxGeometry(.15, .13, .17), mat(L.skin)); hnd.position.y = -.6; a.add(hnd); });
-  const head = new THREE.Group(); head.position.y = 1.33; g.add(head);
-  const hb = (w, h, d, c, x, y, z) => { const mm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); mm.position.set(x, y, z); mm.castShadow = true; head.add(mm); return mm; };
-  hb(.5, .5, .5, L.skin, 0, .25, 0);
-  hb(.54, .13, .54, L.hair, 0, .53, 0); hb(.54, .38, .12, L.hair, 0, .33, -.22);
-  if (L.long) { hb(.08, .5, .5, L.hair, -.27, .22, -.02); hb(.08, .5, .5, L.hair, .27, .22, -.02); }
-  const eyes = [hb(.07, .09, .02, '#1b1b1b', -.11, .3, .255), hb(.07, .09, .02, '#1b1b1b', .11, .3, .255)];
-  const closed = [hb(.1, .03, .02, '#1b1b1b', -.11, .28, .255), hb(.1, .03, .02, '#1b1b1b', .11, .28, .255)];
-  closed.forEach(c => c.visible = false);
-  // accesorios por rareza: raro = gorra, épico = vincha y cadena, leyenda = campera de cuero, lentes de sol y cadena
-  const bd = (w, h, d, c, x, y, z, em) => { const mm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, em)); mm.position.set(x, y, z); mm.castShadow = true; g.add(mm); return mm; };
-  if (m.rar === 'raro') { hb(.56, .14, .56, RAR.raro.c, 0, .58, 0); hb(.4, .05, .26, RAR.raro.c, 0, .52, .36); }
-  if (m.rar === 'epico') { hb(.54, .1, .54, RAR.epico.c, 0, .45, 0); hb(.1, .16, .1, RAR.epico.c, 0, .4, -.3); bd(.32, .05, .03, '#ffd23f', 0, 1.18, .18, '#5a4500'); }
-  if (m.rar === 'leyenda') {
-    bd(.17, .64, .37, '#1b1b1b', -.22, 1.02, 0); bd(.17, .64, .37, '#1b1b1b', .22, 1.02, 0); bd(.62, .1, .37, '#1b1b1b', 0, 1.29, 0);
-    hb(.46, .1, .03, '#121018', 0, .3, .27); hb(.04, .04, .25, '#121018', -.23, .32, .14); hb(.04, .04, .25, '#121018', .23, .32, .14);
-    bd(.26, .05, .03, '#ffd23f', 0, 1.12, .19, '#5a4500');
-  }
-  g.userData = {legL, legR, armL, armR, head, eyes, closed};
+  const g = LP.makeChar(lpSpec(m)), J = g.userData.J, eyes = [], closed = [];
+  g.scale.setScalar(1.12); // un poco más grandes que en el menú, para que se lean bien de lejos
+  J.head.traverse(o => { if (o.name === 'eye') eyes.push(o); if (o.name === 'lid') closed.push(o); });
+  // el muñeco viejo tenía su "izquierda" en -x: mapeamos por lado para que las poses sigan iguales
+  g.userData = {J, legL:J.legR, legR:J.legL, armL:J.armR, armR:J.armL, head:J.head, eyes, closed};
   return g;
 }
 function syncChars() {
@@ -324,17 +331,15 @@ function micStand3(p, x, y, z) {
   vox(g, .12, .18, .12, '#c3ced6', -.06, 1.45, -.15); return g;
 }
 function axe(rol) { // guitarra o bajo colgado del músico
-  const g = new THREE.Group(), gl = S.gear ? S.gear[INST[rol].key] : 0, bass = rol === 'Bajo';
-  const col = bass ? '#1f1f1f' : (gl ? GEAR_T.col[gl] : '#ff3b3b');
-  vox(g, .55, .42, .12, col, -.35, -.1, 0); vox(g, .14, .14, .13, '#121018', -.15, .04, 0);
-  const neck = new THREE.Mesh(new THREE.BoxGeometry(bass ? .95 : .7, .08, .06), mat('#c9a06b')); neck.position.set(bass ? .5 : .38, .22, .06); neck.rotation.z = .45; g.add(neck);
-  vox(g, .9, .05, .03, '#4a2e1c', -.45, .32, -.05);
-  g.position.set(0, .95, .24); g.rotation.z = -.15; return g;
+  const gl = S.gear ? S.gear[INST[rol].key] : 0, bass = rol === 'Bajo';
+  const col = bass ? 0x1f1f1f : parseInt((gl ? GEAR_T.col[gl] : '#ff3b3b').slice(1), 16);
+  const g = LP.guitar(col, 0x6b4423, bass);
+  g.position.set(-.02, 1.0, .2); g.rotation.z = -.93; return g;
 }
 function headphones3(c) {
   const h = c.g.userData.head;
-  [[-.29, .25], [.29, .25]].forEach(([x, y]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.1, .22, .22), mat('#1b1b1b')); m.position.set(x, y, 0); h.add(m); });
-  const band = new THREE.Mesh(new THREE.BoxGeometry(.62, .07, .1), mat('#1b1b1b')); band.position.set(0, .58, 0); h.add(band);
+  [[-.13, .14], [.13, .14]].forEach(([x, y]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.05, .1, .1), mat('#1b1b1b')); m.position.set(x, y, 0); h.add(m); });
+  const band = new THREE.Mesh(new THREE.BoxGeometry(.29, .03, .05), mat('#1b1b1b')); band.position.set(0, .3, 0); h.add(band);
 }
 function charsFor(o) {
   const key = S.members.map(m => m.name + m.rar + JSON.stringify(m.look)).join('|') + JSON.stringify(S.gear || {});
@@ -389,8 +394,16 @@ function buildVenue(kind) {
     const sign = textPlane('CLUB', 3.4, 1.1, '#5fb4ff', '#0d0a14'); sign.position.set(8, 6.6, .05); sc.add(sign);
   } else if (kind === 'teatro') {
     for (let x = -4; x < 20; x += .8) vox(sc, .5, 9, .3, '#8e1b2a', x, 0, -.3), vox(sc, .3, 9, .35, '#a3243a', x + .5, 0, -.35);
-    vox(sc, 24, .7, .5, '#d4a63a', -4, 7.3, -.2); for (let x = -4; x < 20; x += 1) vox(sc, .5, .5, .4, '#d4a63a', x, 6.8, -.1);
-    for (const sx of [-.5, 14]) for (let i = 0; i < 4; i++) vox(sc, .6, 8, .6, i % 2 ? '#a3243a' : '#8e1b2a', sx + i * .45, 0, 6 - i * .3);
+    // arco dorado, cortinas recogidas y torres de luces: modelos de Polyfork (los mismos del menú)
+    if (THREE.GLTFLoader && typeof pfPut === 'function') {
+      const k = 1.62, curtains = [];
+      pfPut(sc, 'arch', 8, h - .8 * k, 6.7, 0, k, carveArch).catch(() => {});
+      [-1, 1].forEach(s => pfPut(sc, 'curtain', 8 + s * 5.55, h + .8, 6.75, 0, [.42, 2.1, 1]).catch(() => {}));
+      [2, 4, 6, 8, 10, 12, 14].forEach(x => pfPut(sc, 'truss', x, 4.2, 3.8).catch(() => {}));
+    } else {
+      vox(sc, 24, .7, .5, '#d4a63a', -4, 7.3, -.2); for (let x = -4; x < 20; x += 1) vox(sc, .5, .5, .4, '#d4a63a', x, 6.8, -.1);
+      for (const sx of [-.5, 14]) for (let i = 0; i < 4; i++) vox(sc, .6, 8, .6, i % 2 ? '#a3243a' : '#8e1b2a', sx + i * .45, 0, 6 - i * .3);
+    }
   } else {
     for (let i = 0; i < 80; i++) vox(sc, .08, .08, .08, '#f3eee6', -10 + (i * 37) % 36, 5 + (i * 13) % 12, -6 - (i * 7) % 6, null, '#ffffff');
     for (const tx of [-1, 16.4]) { vox(sc, .5, 10, .5, '#555', tx, 0, 0); vox(sc, 1.4, .9, .5, '#f3eee6', tx - .45, 10, 0, null, '#ffffee'); }

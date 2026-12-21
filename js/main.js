@@ -80,6 +80,15 @@ function showHelp() {
   openModal(`<h2 class="px">Cómo se juega</h2><div class="res">${HELP.map(([h, d]) => `<div style="display:block"><b>${h}</b><br><span style="color:var(--mut)">${d}</span></div>`).join('')}</div><div class="row"><button class="go" data-close>Entendido</button></div>`);
 }
 $('help').onclick = showHelp;
+function showCredits() {
+  openModal(`<h2 class="px">Créditos</h2><div class="res" style="font-size:14px">
+    <div style="display:block"><b>Banda Tycoon</b><br><span style="color:var(--mut)">Hecho en Argentina por Lucas Fel. La música, los personajes y la mayoría de los gráficos los genera el propio juego con código.</span></div>
+    <div style="display:block"><b>Modelos 3D del teatro</b><br><span style="color:var(--mut)">${esc(PF_CREDIT)}</span></div>
+    <div style="display:block"><b>Tipografías</b><br><span style="color:var(--mut)">Bungee (The Bungee Project Authors) y Monoton (Vernon Adams), licencia SIL Open Font License 1.1.</span></div>
+    <div style="display:block"><b>Motor 3D</b><br><span style="color:var(--mut)">three.js, licencia MIT.</span></div>
+  </div><div class="row"><button class="go" data-close>Cerrar</button></div>`);
+}
+$('tCred').onclick = e => { e.preventDefault(); showCredits(); };
 $('menuBtn').onclick = showTitle;
 $('saveBtn').onclick = showSave;
 $('statBtn').onclick = showStats;

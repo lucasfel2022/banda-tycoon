@@ -1,9 +1,18 @@
 // Banda Tycoon · title3d.js
-// Escena 3D de la pantalla de inicio: un pasaje de barrio de noche, casas chorizo, faroles,
-// guirnaldas de lamparitas, la banda tocando arriba de una tarima y la gente mirando.
+// Escena 3D de la pantalla de inicio: un teatro por dentro. Arco dorado, telones de terciopelo,
+// torres de luces, butacas y paredes con molduras, con la banda tocando en el escenario.
+// Las piezas del teatro son modelos de Polyfork (https://polyfork.dev, licencia CC BY 4.0);
+// al arco le sacamos el telón cerrado del medio y lo reemplazamos por cortinas abiertas.
 // Tiene su propio renderer: se crea al abrir el menú y se libera al empezar a jugar.
 
-const TT = {on:false, R:null, sc:null, cam:null, band:[], crowd:[], lights:[], t:0};
+const TT = {on:false, R:null, sc:null, cam:null, band:[], crowd:[], lights:[], beams:[], t:0, models:{}};
+const PF_MODELS = {
+  arch:'opera-proscenium-arch-19e969', curtain:'proscenium-curtain-bay-4fac1f', truss:'stage-lighting-truss-run-34a824',
+  cyclo:'painted-cyclorama-backdrop-a50fc3', seats:'concert-seat-row-b11dd8', wall:'baroque-panelled-wall-8658ed',
+  floor:'concert-hall-floor-tile-c35ae9', deck:'hall-stage-deck-1f5a11', riser:'stage-riser-deck-6f7c04',
+  stair:'stage-stair-unit-63da58', mic:'vintage-microphone-stand-c5ba82'
+};
+const PF_CREDIT = 'Teatro: Opera Proscenium Arch, Proscenium Curtain Bay, Stage Lighting Truss Run, Painted Cyclorama Backdrop, Concert Seat Row, Baroque Panelled Wall, Concert Hall Floor Tile, Hall Stage Deck, Stage Riser Deck, Stage Stair Unit y Vintage Microphone Stand, de Polyfork (polyfork.dev), CC BY 4.0. Modificados: telón central quitado, colores ajustados.';
 
 function titleBandStyles() {
   // si hay partida guardada, la banda del menú se viste según el género favorito de cada integrante
@@ -17,156 +26,151 @@ function titleBandStyles() {
   return base;
 }
 
-function titleTex(draw, w, h, rep) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
-  return t;
+// carga un modelo de Polyfork una sola vez y devuelve copias
+function pfLoad(key) {
+  if (TT.models[key]) return TT.models[key];
+  TT.models[key] = new Promise((res, rej) => {
+    new THREE.GLTFLoader().load('models/' + PF_MODELS[key] + '.json', g => {
+      g.scene.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = false; o.receiveShadow = true;
+        // los colores de Polyfork vienen en espacio lineal; los pasamos a sRGB porque el juego no corrige gamma
+        const fix = m => new THREE.MeshLambertMaterial({vertexColors:!!o.geometry.attributes.color, color:m.color ? m.color.clone().convertLinearToSRGB() : 0xffffff});
+        o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
+        const col = o.geometry.attributes.color;
+        if (col && !o.geometry.userData.srgb) {
+          const c = new THREE.Color();
+          for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i)).convertLinearToSRGB(); col.setXYZ(i, c.r, c.g, c.b); }
+          o.geometry.userData.srgb = true;
+        }
+      });
+      res(g.scene);
+    }, undefined, rej);
+  });
+  return TT.models[key];
+}
+// pone una copia del modelo en una escena (si la escena sigue viva cuando termina de cargar)
+function pfPut(sc, key, x, y, z, ry, s, cb, alive) {
+  return pfLoad(key).then(m => {
+    if (alive && !alive()) return null;
+    const o = m.clone(); o.position.set(x, y, z); o.rotation.y = ry || 0;
+    if (s) { if (typeof s === 'number') o.scale.setScalar(s); else o.scale.set(s[0], s[1], s[2]); }
+    if (cb) cb(o);
+    sc.add(o); return o;
+  });
+}
+function pfPlace(key, x, y, z, ry, s, cb) {
+  const sc = TT.sc;
+  return pfPut(sc, key, x, y, z, ry, s, cb, () => TT.sc === sc);
+}
+// saca del arco el telón cerrado del medio y deja solo la bambalina de arriba
+function carveArch(o) {
+  o.traverse(m => {
+    if (!m.isMesh || m.name.indexOf('matte') < 0) return;
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+    const pos = g.attributes.position, keep = [];
+    for (let i = 0; i < pos.count; i += 3) if (Math.min(pos.getY(i), pos.getY(i + 1), pos.getY(i + 2)) > 5.15) keep.push(i);
+    const ng = new THREE.BufferGeometry();
+    ['position', 'normal', 'color'].forEach(k => {
+      const a = g.attributes[k]; if (!a) return;
+      const arr = new Float32Array(keep.length * 3 * a.itemSize);
+      keep.forEach((v, n) => { for (let t = 0; t < 3; t++) for (let c = 0; c < a.itemSize; c++) arr[(n * 3 + t) * a.itemSize + c] = a.array[(v + t) * a.itemSize + c]; });
+      ng.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));
+    });
+    ng.userData.srgb = true;
+    m.geometry = ng;
+  });
 }
 
 function initTitle3d() {
   if (TT.R || !T3.ok) return !!TT.R;
+  if (!THREE.GLTFLoader) return false;
   const cv = $('tcv');
   try { TT.R = makeRenderer(cv); } catch (e) { return false; }
-  const R = TT.R, {at, cbox, cyl, tbox} = LP;
+  const R = TT.R, {at, cbox, cyl} = LP;
   R.setPixelRatio(qualPixelRatio());
   R.shadowMap.enabled = QSET[QUAL.level].shadows; R.shadowMap.type = THREE.PCFShadowMap;
-  R.setClearColor(0x0b0a1c);
+  R.setClearColor(0x0c0810);
   const sc = TT.sc = new THREE.Scene();
-  sc.fog = new THREE.Fog(0x0b0a1c, 14, 34);
-  sc.add(new THREE.HemisphereLight(0x8090ff, 0x2a1a22, .5));
-  const moon = new THREE.DirectionalLight(0xaab8ff, .45); moon.position.set(-6, 12, 4); moon.castShadow = QSET[QUAL.level].shadows;
-  moon.shadow.mapSize.set(QSET[QUAL.level].map, QSET[QUAL.level].map); Object.assign(moon.shadow.camera, {left:-8, right:8, top:8, bottom:-8, far:40}); sc.add(moon);
+  sc.fog = new THREE.Fog(0x0c0810, 20, 42);
+  sc.add(new THREE.HemisphereLight(0xffe2c0, 0x2a1418, .42));
+  const front = new THREE.DirectionalLight(0xfff0dd, .55); front.position.set(2, 9, 10); front.target.position.set(0, 1, -2);
+  front.castShadow = QSET[QUAL.level].shadows; front.shadow.mapSize.set(QSET[QUAL.level].map, QSET[QUAL.level].map);
+  Object.assign(front.shadow.camera, {left:-6, right:6, top:6, bottom:-3, far:30}); sc.add(front, front.target);
 
-  // ---- calle de adoquines y veredas ----
-  const adoq = titleTex((x, w, h) => {
-    x.fillStyle = '#2b2a33'; x.fillRect(0, 0, w, h);
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const o = r % 2 ? 16 : 0, v = 52 + ((r * 7 + c * 13) % 5) * 7;
-      x.fillStyle = `rgb(${v},${v - 2},${v + 8})`; x.fillRect(c * 32 + o - 30 + 2, r * 32 + 2, 28, 28);
-      x.fillStyle = `rgb(${v},${v - 2},${v + 8})`; x.fillRect(c * 32 + o + 2, r * 32 + 2, 28, 28);
-    }
-  }, 256, 256, [4, 10]);
-  const calle = new THREE.Mesh(new THREE.PlaneGeometry(7, 30), new THREE.MeshLambertMaterial({map:adoq}));
-  calle.rotation.x = -Math.PI / 2; calle.position.set(0, 0, 0); calle.receiveShadow = true; sc.add(calle);
-  [-1, 1].forEach(s => { const v = cbox(1.3, .18, 30, 0x55505a); v.position.set(s * 4.1, .09, 0); v.receiveShadow = true; sc.add(v); const cord = cbox(.12, .2, 30, 0x77707a); cord.position.set(s * 3.45, .1, 0); sc.add(cord); });
+  // ---- base mientras cargan los modelos: piso, escenario y paredes oscuras ----
+  const piso = cbox(18, .1, 22, 0x4a3020); piso.position.set(0, -.06, 8); piso.receiveShadow = true; sc.add(piso);
+  const tabla = cbox(8.2, .79, 6.2, 0x6a4630); tabla.position.set(0, .4, -1.9); tabla.receiveShadow = true; sc.add(tabla);
+  const fondoEsc = cbox(12, 10, .3, 0x140c18); fondoEsc.position.set(0, 5, -7.6); sc.add(fondoEsc);
+  [-1, 1].forEach(s => { const p = cbox(.3, 11, 22, 0x24141c); p.position.set(s * 8.5, 5.5, 8); sc.add(p); });
+  const techo = cbox(18, .3, 22, 0x140a10); techo.position.set(0, 10.5, 8); sc.add(techo);
+  const frente = cbox(18, 11, .3, 0x24141c); frente.position.set(0, 5.5, -.95);
+  // pared con hueco por si el arco no carga
+  [-1, 1].forEach(s => { const p = cbox(5, 11, .3, 0x24141c); p.position.set(s * 6.5, 5.5, -.95); sc.add(p); });
+  const dintel = cbox(8, 4, .3, 0x24141c); dintel.position.set(0, 9, -.95); sc.add(dintel);
 
-  // ---- casas chorizo a los dos lados ----
-  const colores = [0xc96f4a, 0xe3c07a, 0x7fa6a0, 0xb85c6e, 0xd9d2c0, 0x8a7fb5, 0xd98f5c];
-  let ci = 0;
-  [-1, 1].forEach(s => {
-    for (let z = -13; z < 13; z += 3.2) {
-      const col = colores[ci++ % colores.length], h = 3.6 + ((ci * 37) % 5) * .2, xw = s * 4.9;
-      const casa = new THREE.Group(); casa.position.set(xw, 0, z); casa.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2; sc.add(casa);
-      const pared = cbox(3.1, h, .5, col); pared.position.set(0, h / 2, 0); pared.receiveShadow = true; casa.add(pared);
-      casa.add(at(cbox(3.2, .22, .66, 0xefe6d6), 0, h, .02)); // cornisa
-      casa.add(at(cbox(3.2, .3, .56, 0x4a4048), 0, .15, .02)); // zócalo
-      // puerta de madera con banderola
-      casa.add(at(cbox(.9, 2.1, .1, 0x5a3420), -.7, 1.15, .27));
-      casa.add(at(cbox(.96, .08, .12, 0x2a1a10), -.7, 2.24, .27));
-      casa.add(at(cbox(.8, .35, .08, 0xffcf7a), -.7, 2.5, .27));
-      // ventana con reja; algunas con luz
-      const luz = (ci % 3) !== 0;
-      casa.add(at(cbox(.9, 1.2, .08, luz ? 0xffc864 : 0x1e2338), .75, 1.55, .27));
-      for (let i = 0; i < 5; i++) casa.add(at(cbox(.035, 1.25, .05, 0x141418), .45 + i * .15, 1.55, .32));
-      casa.add(at(cbox(1, .05, .3, 0xefe6d6), .75, .9, .35));
-      // balconcito arriba
-      if (h > 3.9) {
-        casa.add(at(cbox(1.2, .07, .5, 0xefe6d6), .2, 3.05, .45));
-        for (let i = 0; i < 7; i++) casa.add(at(cbox(.03, .45, .03, 0x141418), -.35 + i * .18, 3.3, .66));
-        casa.add(at(cbox(1.2, .04, .04, 0x141418), .2, 3.52, .66));
-        casa.add(at(cbox(.7, .9, .06, luz ? 0xffd98a : 0x262a40), .2, 3.55, .27));
-      }
-      // maceta con planta
-      if (ci % 2) { casa.add(at(cbox(.25, .22, .25, 0xa0522d), 1.35, .41, .5)); casa.add(at(cbox(.32, .28, .32, 0x3c8a4a), 1.35, .65, .5, 0, .6, 0)); }
-    }
-  });
-
-  // ---- cartel fileteado del bar ----
-  const cartel = titleTex((x, w, h) => {
-    x.fillStyle = '#16101e'; x.fillRect(0, 0, w, h);
-    x.strokeStyle = '#ffd23f'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16);
-    x.strokeStyle = '#e0303c'; x.lineWidth = 4; x.strokeRect(24, 24, w - 48, h - 48);
-    x.font = 'italic 700 74px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.lineWidth = 10; x.strokeStyle = '#16101e'; x.fillStyle = '#ffd23f';
-    x.strokeText('Bar El Pasaje', w / 2, h / 2 - 10); x.fillText('Bar El Pasaje', w / 2, h / 2 - 10);
-    x.font = 'italic 30px Georgia, serif'; x.fillStyle = '#3fd2c8'; x.fillText('~ música en vivo ~', w / 2, h / 2 + 50);
-    [[60, h / 2], [w - 60, h / 2]].forEach(([a, b], i) => { x.save(); x.translate(a, b); x.scale(i ? -1 : 1, 1); x.strokeStyle = '#3fd2c8'; x.lineWidth = 5; x.beginPath(); for (let k = 0; k < 11; k += .1) { const r = 30 - k * 2.6; x.lineTo(Math.cos(k) * r, Math.sin(k) * r); } x.stroke(); x.restore(); });
-  }, 768, 256);
-  const cart = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.2), new THREE.MeshBasicMaterial({map:cartel}));
-  cart.position.set(0, 4.4, -8.9); sc.add(cart);
-
-  // ---- tarima al fondo del pasaje ----
-  const fondo = cbox(9, 6, .4, 0x3a2f45); fondo.position.set(0, 3, -9.2); fondo.receiveShadow = true; sc.add(fondo);
-  const tarima = cbox(6.4, .5, 3.2, 0x6a4630); tarima.position.set(0, .25, -7.2); tarima.castShadow = tarima.receiveShadow = true; sc.add(tarima);
-  for (let i = 0; i < 6; i++) sc.add(at(cbox(.03, .51, 3.2, 0x3e2818), -3.2 + i * 1.28 + .64, .25, -7.2));
-  const riser = cbox(2, .4, 1.3, 0x2c2236); riser.position.set(0, .7, -8.2); riser.receiveShadow = true; sc.add(riser);
-  // parlantes
-  [-1, 1].forEach(s => { const p = cbox(.8, 1.4, .7, 0x16161a); p.position.set(s * 3.6, 1.2, -7.6); p.castShadow = true; sc.add(p); [.25, -.25].forEach(y => sc.add(at(cyl(.22, .22, .05, 0x33333a, 10), s * 3.6, 1.2 + y, -7.24, Math.PI / 2, 0, 0))); });
+  // ---- piezas de Polyfork ----
+  pfPlace('arch', 0, 0, 0, 0, 1, carveArch);
+  [-1, 1].forEach(s => pfPlace('curtain', s * 3.45, 2.2, .1, 0, [.3, 1.27, 1]));
+  for (let x = -3; x <= 3; x += 2) for (let z = -4.6; z <= 1; z += 1) pfPlace('deck', x, 0, z, 0, [1, .8 / .6, 1]);
+  pfPlace('riser', 0, .8, -4.1, 0, [1.1, 1, 1]);
+  [-1, 1].forEach(s => pfPlace('stair', s * 4.45, 0, .7, s * -Math.PI / 2, [1, .67, 1]));
+  pfPlace('cyclo', 0, .8, -5.6, 0, [.75, .9, .75], o => o.traverse(m => { if (m.isMesh) [].concat(m.material).forEach(mt => mt.color.multiplyScalar(.5)); }));
+  [-3, -1, 1, 3].forEach(x => { pfPlace('truss', x, 3.6, -.6); pfPlace('truss', x, 3.6, -3.2); });
+  for (let x = -7; x <= 7; x += 2) for (let z = 2; z <= 18; z += 2) pfPlace('floor', x, .001, z);
+  for (let z = 2; z <= 18; z += 2) [-1, 1].forEach(s => pfPlace('wall', s * 8.2, 0, z, s * -Math.PI / 2));
+  for (let r = 0; r < 4; r++) for (let x = -6; x <= 6; x += 2) if (Math.abs(x) > 0) pfPlace('seats', x, 0, 7 + r * 1.3, Math.PI);
 
   // ---- la banda ----
   const st = titleBandStyles();
-  const pos = [[-2.3, -7.0, .3], [-1.0, -6.5, .15], [.3, -6.1, 0], [1.6, -6.8, -.2], [2.6, -6.4, -.35]];
+  const pos = [[-2.5, -2.1, .3], [-1.2, -1.4, .15], [.1, -.6, 0], [1.4, -1.6, -.2], [2.6, -1.2, -.35]];
   TT.band = st.map((k, i) => {
-    const ch = LP.makeChar(LP.STYLES[k]); ch.position.set(pos[i][0], .5, pos[i][1]); ch.rotation.y = pos[i][2]; sc.add(ch);
+    const ch = LP.makeChar(LP.STYLES[k]); ch.position.set(pos[i][0], .8, pos[i][1]); ch.rotation.y = pos[i][2]; sc.add(ch);
     ch.userData.kind = k; return ch;
   });
   TT.band.forEach(ch => {
     const J = ch.userData.J, k = ch.userData.kind;
     if (k === 'rock' || k === 'punk') J.torso.add(at(k === 'rock' ? LP.guitar(0xc8202c, 0x6b4423) : LP.guitar(0x111111, 0x3a2a1a, true), -.02, .07, .19, 0, 0, -.93));
     else if (k === 'tango') J.torso.add(at(LP.bandoneon(), 0, .12, .25));
-    else if (k === 'cumbia') { const kb = LP.keyboard(); kb.position.set(ch.position.x, 1.45, ch.position.z + .45); kb.rotation.y = ch.rotation.y; sc.add(kb); }
-    else { const m = new THREE.Group(); m.add(at(cbox(.02, 1.4, .02, 0x555555), 0, .7, 0)); m.add(at(cyl(.18, .18, .02, 0x333333, 8), 0, .01, 0)); m.add(at(LP.mic(), 0, 1.45, 0, -.3, 0, 0)); m.position.set(ch.position.x, .5, ch.position.z + .5); sc.add(m); }
+    else if (k === 'cumbia') { const kb = LP.keyboard(); kb.position.set(ch.position.x, 1.75, ch.position.z + .45); kb.rotation.y = ch.rotation.y; sc.add(kb); }
+    else pfPlace('mic', ch.position.x, .8, ch.position.z + .42, Math.PI);
   });
-  // baterista en la tarima de atrás
-  const dr = LP.drums(); dr.position.set(0, .9, -7.85); sc.add(dr);
-  const bata = LP.makeChar(LP.STYLES.bata); bata.position.set(0, .9, -8.35); sc.add(bata); bata.userData.kind = 'bata';
+  const dr = LP.drums(); dr.position.set(0, 1.2, -3.7); sc.add(dr);
+  const bata = LP.makeChar(LP.STYLES.bata); bata.position.set(0, 1.2, -4.25); sc.add(bata); bata.userData.kind = 'bata';
   [-1, 1].forEach(s => bata.userData.J[s < 0 ? 'elbowR' : 'elbowL'].add(at(cbox(.02, .02, .38, 0xe8d2a0), 0, -.25, .12)));
   TT.band.push(bata);
+  [-1, 1].forEach(s => { const p = cbox(.8, 1.5, .7, 0x16161a); p.position.set(s * 3.3, 1.55, .55); sc.add(p); [.3, -.3].forEach(y => sc.add(at(cyl(.24, .24, .05, 0x33333a, 10), s * 3.3, 1.55 + y, .91, Math.PI / 2, 0, 0))); });
 
-  // ---- la gente, de espaldas mirando ----
+  // ---- público: fans parados adelante y gente sentada en las butacas ----
   const keys = Object.keys(LP.STYLES);
   TT.crowd = [];
-  for (let i = 0; i < 11; i++) {
+  const persona = (i, sit) => {
     const base = Object.assign({}, LP.STYLES[keys[(i * 5 + 2) % keys.length]]);
     base.skin = LP.SKINS[(i * 3) % LP.SKINS.length];
     base.topCol = [0x2f6fd1, 0xd13a3a, 0x3fa060, 0xe0b04f, 0x7a4fd1, 0xeeeeee, 0x303038][i % 7];
-    const p = LP.makeChar(base);
-    p.position.set(-2.6 + (i % 6) * 1.05 + (i > 5 ? .5 : 0) + Math.sin(i * 3) * .15, 0, -4.1 + (i > 5 ? 1.3 : 0) + Math.cos(i * 2) * .2);
-    p.rotation.y = Math.PI + Math.sin(i) * .25; p.scale.setScalar(.95 + (i % 3) * .04);
-    p.userData.ph = i * .7; sc.add(p); TT.crowd.push(p);
+    const p = LP.makeChar(base); p.userData.ph = i * .7; p.userData.sit = sit; return p;
+  };
+  for (let i = 0; i < 9; i++) {
+    const p = persona(i, false);
+    p.position.set(-3.4 + (i % 5) * 1.7 + (i > 4 ? .85 : 0), 0, 2.8 + (i > 4 ? 1.2 : 0) + Math.sin(i * 2) * .2);
+    p.rotation.y = Math.PI + Math.sin(i) * .25; sc.add(p); TT.crowd.push(p);
   }
-
-  // ---- faroles y luces ----
-  [[-3.4, 2], [3.4, -3], [-3.4, -8]].forEach(([x, z]) => {
-    sc.add(at(cyl(.06, .09, 4.2, 0x1a1a20, 6), x, 2.1, z));
-    sc.add(at(cbox(.5, .05, .05, 0x1a1a20), x - Math.sign(x) * .25, 4.1, z));
-    const fa = new THREE.Mesh(new THREE.BoxGeometry(.3, .4, .3), new THREE.MeshBasicMaterial({color:0xffd88a}));
-    fa.position.set(x - Math.sign(x) * .45, 3.85, z); sc.add(fa);
-    const pl = new THREE.PointLight(0xffb860, .9, 9, 1.6); pl.position.set(x - Math.sign(x) * .45, 3.6, z); sc.add(pl);
+  [[-5.25, 7], [2.25, 7], [4.75, 7], [-4.75, 8.3], [3.25, 8.3], [5.25, 9.6]].forEach(([x, z], i) => {
+    const p = persona(i + 9, true); p.position.set(x, 0, z + .05); p.rotation.y = Math.PI; sc.add(p); TT.crowd.push(p);
   });
-  TT.lights = [[0xff3b5c, -2.2], [0x3fa0ff, 2.2], [0xffd23f, 0]].map(([col, x]) => {
-    const l = new THREE.SpotLight(col, 1.6, 14, .45, .6); l.position.set(x, 5.5, -4); l.target.position.set(x * .4, .5, -7); sc.add(l, l.target); return l;
-  });
-  // guirnaldas de lamparitas cruzando el pasaje
-  const bulbCols = [0xffd23f, 0xff6b6b, 0x7fe0ff, 0x7fff9a];
-  for (let z = -6.5; z <= -.5; z += 3) {
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14, x = -4.4 + u * 8.8, y = 4.6 - Math.sin(u * Math.PI) * .7 + Math.sin(z) * .1;
-      const b = new THREE.Mesh(new THREE.SphereGeometry(.07, 6, 4), new THREE.MeshBasicMaterial({color:bulbCols[(i + z) & 3]}));
-      b.position.set(x, y, z + u * .6); sc.add(b);
-    }
-  }
-  // luna y estrellas
-  const luna = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 10), new THREE.MeshBasicMaterial({color:0xf4eed8, fog:false}));
-  luna.position.set(-6, 13, -24); sc.add(luna);
-  const sg = new THREE.BufferGeometry(), sp = [];
-  for (let i = 0; i < 260; i++) sp.push((Math.random() - .5) * 60, 8 + Math.random() * 18, -26 + Math.random() * 6);
-  sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-  sc.add(new THREE.Points(sg, new THREE.PointsMaterial({color:0xffffff, size:.12, fog:false})));
 
-  TT.cam = new THREE.PerspectiveCamera(42, 1, .1, 80);
+  // ---- luces de escenario de colores que barren ----
+  TT.lights = [[0xff3b5c, -2.5], [0x3fa0ff, 2.5], [0xffd23f, 0], [0xff8a3f, -1], [0x9a5bff, 1]].map(([col, x], i) => {
+    const l = new THREE.SpotLight(col, 1.7, 16, .38, .6, 1.2); l.position.set(x, 7.2, i < 3 ? -.6 : -3.2); l.target.position.set(x * .5, .8, -2); sc.add(l, l.target); return l;
+  });
+  TT.beams = TT.lights.slice(0, 3).map(l => {
+    const g = new THREE.ConeGeometry(1.1, 6.4, 16, 1, true); g.translate(0, -3.2, 0); g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:l.color, transparent:true, opacity:.08, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, fog:false}));
+    m.position.copy(l.position); sc.add(m); m.userData.l = l; return m;
+  });
+  [-1, 1].forEach(s => [5, 11].forEach(z => { const p = new THREE.PointLight(0xffb060, .4, 8, 1.8); p.position.set(s * 7.4, 3.3, z); sc.add(p); }));
+
+  TT.cam = new THREE.PerspectiveCamera(40, 1, .1, 80);
   return true;
 }
 
@@ -190,8 +194,7 @@ function titlePose(ch, t, i) {
     J.armR.rotation.set(-.9, 0, .1); J.elbowR.rotation.set(-.6 + Math.cos(t * 12) * .1, 0, 0);
     J.hips.rotation.y = Math.sin(t * 4) * .15; J.torso.rotation.y = -Math.sin(t * 4) * .1;
   } else if (k === 'bata') {
-    J.hips.position.y = .56;
-    J.legL.rotation.set(-1.45, 0, .15); J.legR.rotation.set(-1.45, 0, -.15); J.kneeL.rotation.x = 1.45; J.kneeR.rotation.x = 1.45;
+    sitPose(J);
     const hit = Math.sin(t * 10);
     J.armL.rotation.set(-.7, 0, .25); J.armR.rotation.set(-.7, 0, -.25);
     J.elbowL.rotation.set(-.6 + hit * .35, 0, 0); J.elbowR.rotation.set(-.6 - hit * .35, 0, 0);
@@ -201,6 +204,10 @@ function titlePose(ch, t, i) {
     J.torso.rotation.y = Math.sin(t * 2) * .15; J.legL.rotation.x = -.2; J.kneeL.rotation.x = .3;
   }
 }
+function sitPose(J) {
+  J.hips.position.y = .56;
+  J.legL.rotation.set(-1.45, 0, .12); J.legR.rotation.set(-1.45, 0, -.12); J.kneeL.rotation.x = 1.45; J.kneeR.rotation.x = 1.45;
+}
 
 function titleFrame(t) {
   if (!TT.R) return;
@@ -209,29 +216,38 @@ function titleFrame(t) {
   if (cv.width !== Math.floor(w * TT.R.getPixelRatio()) || cv.height !== Math.floor(h * TT.R.getPixelRatio())) TT.R.setSize(w, h, false);
   TT.band.forEach((ch, i) => titlePose(ch, t, i));
   TT.crowd.forEach((p, i) => {
-    const J = p.userData.J, ph = p.userData.ph, jump = Math.max(0, Math.sin(t * 4 + ph));
+    const J = p.userData.J, ph = p.userData.ph;
+    if (p.userData.sit) { // sentados: cabecean y aplauden de vez en cuando
+      sitPose(J); J.head.rotation.x = Math.sin(t * 4 + ph) * .1;
+      const clap = Math.sin(t * .5 + ph) > .6, cl = Math.sin(t * 14) * .2;
+      J.armL.rotation.set(clap ? -1.1 : -.3, 0, clap ? .45 + cl : 0); J.armR.rotation.set(clap ? -1.1 : -.3, 0, clap ? -.45 - cl : 0);
+      J.elbowL.rotation.x = J.elbowR.rotation.x = -.8;
+      return;
+    }
+    const jump = Math.max(0, Math.sin(t * 4 + ph));
     J.hips.position.y = .92 + jump * .07;
     const up = Math.sin(t * .7 + ph) > .3;
     J.armL.rotation.set(up ? -2.8 + jump * .3 : 0, 0, up ? .2 : -.1); J.armR.rotation.set(up && i % 2 ? -2.8 + jump * .3 : 0, 0, up ? -.2 : .1);
     J.head.rotation.x = -.15 + jump * .1;
   });
-  TT.lights.forEach((l, i) => { l.target.position.x = Math.sin(t * .9 + i * 2) * 2.4; l.intensity = 1.2 + Math.max(0, Math.sin(t * 4 + i)) * .8; });
-  // cámara: en pantallas anchas la banda queda a la derecha (el menú va a la izquierda)
+  TT.lights.forEach((l, i) => { l.target.position.x = Math.sin(t * .9 + i * 2) * 2.6; l.intensity = 1.3 + Math.max(0, Math.sin(t * 4 + i)) * .9; });
+  TT.beams.forEach(b => { b.lookAt(b.userData.l.target.position); b.material.opacity = .04 + b.userData.l.intensity * .022; });
+  // cámara: desde la platea; en pantallas anchas la banda queda a la derecha (el menú va a la izquierda)
   const wide = w / h > 1.15, port = w / h < .8;
-  TT.cam.aspect = w / h; TT.cam.fov = port ? 58 : 38; TT.cam.updateProjectionMatrix();
-  const sway = Math.sin(t * .12);
-  TT.cam.position.set((wide ? -2.2 : 0) + sway * (port ? .5 : 1.2), port ? 3.4 : 3.3, port ? 5.6 : 3.4);
-  TT.cam.lookAt((wide ? -2.0 : 0) + sway * .4, port ? 1.6 : 1.5, -7);
+  TT.cam.aspect = w / h; TT.cam.fov = port ? 60 : 40; TT.cam.updateProjectionMatrix();
+  const sway = Math.sin(t * .1);
+  TT.cam.position.set((wide ? -3.2 : 0) + sway * (port ? .6 : 1.4), port ? 3.8 : 3.6, port ? 15 : 12.5);
+  TT.cam.lookAt((wide ? -3.2 : 0) + sway * .5, port ? 1.0 : 2.3, -2);
   TT.R.render(TT.sc, TT.cam);
 }
 
 function disposeTitle3d() {
   if (!TT.R) return;
   try {
-    TT.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
+    TT.sc.traverse(o => { if (o.geometry && !o.geometry.userData.srgb) o.geometry.dispose(); });
     TT.R.dispose(); TT.R.forceContextLoss();
   } catch (e) {}
   // un canvas que perdió el contexto no sirve más: lo cambiamos por uno nuevo para la próxima vez
   const old = $('tcv'); if (old) old.replaceWith(old.cloneNode(false));
-  TT.R = null; TT.sc = null; TT.band = []; TT.crowd = [];
+  TT.R = null; TT.sc = null; TT.band = []; TT.crowd = []; TT.beams = []; TT.lights = [];
 }

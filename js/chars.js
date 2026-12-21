@@ -52,8 +52,9 @@ function face(h, o) {
     h.add(at(cbox(.03, .012, .02, o.glasses), 0, .16, .125));
   } else {
     [-.055, .055].forEach(x => {
-      h.add(at(cbox(.05, .035, .01, white), x, .15, .121));
-      const p = at(cbox(.022, .03, .012, dark), x + .006, .148, .124); p.name = 'pupil'; h.add(p);
+      const w = at(cbox(.05, .035, .01, white), x, .15, .121); w.name = 'eye'; h.add(w);
+      const p = at(cbox(.022, .03, .012, dark), x + .006, .148, .124); p.name = 'eye'; h.add(p);
+      const lid = at(cbox(.055, .012, .012, dark), x, .145, .124); lid.name = 'lid'; lid.visible = false; h.add(lid);
     });
   }
   const bc = o.brow || dark;
