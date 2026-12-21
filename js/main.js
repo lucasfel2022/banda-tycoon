@@ -15,6 +15,16 @@ function loop(now) {
   if (stage.notes > 0) stage.notes -= dt;
   if (stage.levelUp > 0) stage.levelUp -= dt;
   if (stage.zzz > 0) stage.zzz -= dt;
+  // pantalla de inicio: la escena del pasaje y el neón del logo; el juego no se dibuja atrás
+  const titleOn = !$('title').classList.contains('off');
+  if (titleOn) {
+    if (T - (TT.logoT || 0) > .066) { TT.logoT = T; try { drawLogo($('logo'), T); } catch (e) {} }
+    let ok3 = false;
+    if (T3.ok && !T3.titleFail) { try { ok3 = initTitle3d(); if (ok3) titleFrame(T); } catch (e) { console.warn('Banda Tycoon: sin escena de inicio', e); disposeTitle3d(); T3.titleFail = true; } }
+    $('title').classList.toggle('t3', ok3 && !T3.titleFail);
+    return;
+  }
+  if (TT.R) disposeTitle3d();
   // la casa (y componer/descansar) en 3D; lo demás sigue en 2D por ahora
   const use3d = T3.ok && S;
   $('s3').style.display = use3d ? 'block' : 'none';
