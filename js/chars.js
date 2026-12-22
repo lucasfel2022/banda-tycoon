@@ -168,13 +168,63 @@ function mic() {
   return g;
 }
 function drums() {
+  // batería v1.7.2 — hecha a partir de la referencia de Meshy (solo imagen)
   const g = new THREE.Group();
-  g.add(at(cyl(.28, .28, .22, 0xb01e2a, 12), 0, .28, 0, Math.PI / 2, 0, 0));
-  g.add(at(cyl(.2, .2, .02, 0xf2f2f2, 12), 0, .28, .12, Math.PI / 2, 0, 0));
-  g.add(at(cbox(.1, .08, .01, 0xffd23f), 0, .28, .135));
-  [[-.36, .56, .25], [.36, .56, .25]].forEach(p => g.add(at(cyl(.14, .14, .12, 0xb01e2a, 10), p[0], p[1], p[2], .3, 0, 0)));
-  [-.55, .55].forEach(x => { g.add(at(cbox(.02, .9, .02, 0x777777), x, .45, -.05)); g.add(at(cyl(.2, .2, .01, 0xd9a520, 10), x, .92, -.05, .15, 0, 0)); });
-  g.add(at(cyl(.16, .16, .14, 0xeeeeee, 10), .5, .55, .35));
+  const RED = 0xc8202a, HEAD = 0xf4f1ea, CHR = 0x9aa0a8, DARK = 0x1d1d22, GOLD = 0xc99a2e;
+  const PI = Math.PI;
+  function tripod(x, z, h, spread) {
+    g.add(at(cyl(.018, .018, h, CHR, 6), x, h / 2, z));
+    for (let i = 0; i < 3; i++) {
+      const a = i * PI * 2 / 3 + .5, s = spread || .16;
+      const leg = new THREE.Group(); leg.position.set(x, .2, z); leg.rotation.y = a;
+      leg.add(at(cbox(.022, .3, .022, CHR), 0, -.07, s * .55, -.85, 0, 0));
+      leg.add(at(cbox(.045, .04, .06, DARK), 0, -.18, s * 1.05));
+      g.add(leg);
+    }
+  }
+  function drum(r, h, x, y, z, rx, nl, hoop) { // tambor con aros cromados y torres
+    const d = new THREE.Group(); d.position.set(x, y, z); d.rotation.x = rx || 0;
+    d.add(cyl(r, r, h, RED, 12));
+    d.add(at(cyl(r * .95, r * .95, .012, HEAD, 12), 0, h / 2 + .022, 0));
+    [h / 2, -h / 2].forEach(yy => d.add(at(cyl(r + .02, r + .02, .04, hoop || CHR, 12), 0, yy, 0)));
+    const n = nl || 8;
+    for (let i = 0; i < n; i++) {
+      const a = i * PI * 2 / n;
+      d.add(at(cbox(.03, h * .5, .03, CHR), Math.sin(a) * (r + .01), 0, Math.cos(a) * (r + .01), 0, a, 0));
+    }
+    g.add(d); return d;
+  }
+  function cymbal(r, x, y, z, tilt) {
+    const c = new THREE.Group(); c.position.set(x, y, z); c.rotation.set(tilt || 0, 0, 0);
+    c.add(cyl(r * .12, r, .035, GOLD, 12));
+    c.add(at(cyl(.025, .025, .05, CHR, 6), 0, .03, 0));
+    g.add(c); return c;
+  }
+  // bombo (eje hacia adelante, parche blanco liso)
+  const bd = drum(.3, .32, 0, .32, .05, PI / 2, 10, 0xb01a22);
+  bd.add(at(cyl(.28, .28, .012, HEAD, 12), 0, -.182, 0));
+  [-1, 1].forEach(sx => g.add(at(cbox(.022, .26, .022, CHR), sx * .26, .1, .26, -.5, 0, sx * .35)));
+  // pedal del bombo
+  g.add(at(cbox(.09, .02, .2, DARK), 0, .015, -.2));
+  // cuerpo de toms sobre el bombo
+  g.add(at(cyl(.022, .022, .26, CHR, 6), 0, .7, .05));
+  g.add(at(cbox(.07, .07, .07, CHR), 0, .82, .05));
+  drum(.14, .15, -.17, .86, .07, -.28);
+  drum(.15, .16, .17, .86, .07, -.28);
+  // redoblante / tom de pie a la derecha
+  tripod(.5, .2, .5, .15);
+  drum(.16, .1, .5, .56, .2, -.12);
+  // hi-hat a la izquierda: dos platillos dorados
+  tripod(-.62, .12, .95, .17);
+  cymbal(.19, -.62, .9, .12); cymbal(.19, -.62, .95, .12);
+  g.add(at(cbox(.07, .02, .16, DARK), -.62, .012, .3));
+  // ride grande a la derecha con brazo
+  tripod(.78, -.15, .95, .18);
+  g.add(at(cbox(.02, .3, .02, CHR), .7, 1.05, -.1, 0, 0, .7));
+  cymbal(.27, .6, 1.16, -.05, .18);
+  // banqueta negra
+  tripod(.28, -.5, .46, .14);
+  g.add(at(cyl(.16, .14, .09, DARK, 10), .28, .5, -.5));
   return g;
 }
 

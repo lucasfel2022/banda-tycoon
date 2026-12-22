@@ -95,7 +95,6 @@ const PR = (() => {
   }
   function drumKit() {
     const g = LP.drums(); g.scale.setScalar(1.25);
-    g.add(at(cyl(.2, .2, .5, 0x222226, 8), 0, .25, -.55)); // banqueta
     return g;
   }
   function guitarStand(col) {
