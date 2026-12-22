@@ -135,10 +135,23 @@ function guitar(body, neckCol, bass) {
   return g;
 }
 function bandoneon() {
-  const g = new THREE.Group();
-  [-1, 1].forEach(s => g.add(at(cbox(.12, .26, .26, 0x1c1410), s * .2, 0, 0)));
-  for (let i = 0; i < 6; i++) g.add(at(cbox(.045, .27, .27, i % 2 ? 0x8a1a1a : 0xe8e0d0), -.12 + i * .048, 0, 0));
-  [-1, 1].forEach(s => { for (let i = 0; i < 6; i++) g.add(at(cbox(.01, .02, .02, 0xf0e6c8), s * .262, -.08 + (i % 3) * .08, -.06 + (i >> 1) * .06)); });
+  // cajas negras octogonales con filete claro y botones nacarados; fuelle rojo con pliegues blancos en zigzag
+  const g = new THREE.Group(), black = 0x17131a, cream = 0xf0e6d8, red = 0xb3162a;
+  [-1, 1].forEach(s => {
+    // prisma de 8 lados acostado: el giro sobre su eje deja una cara plana arriba
+    const oct = (r, h, col, x) => { const w = new THREE.Group(), m = cyl(r, r, h, col, 8); m.rotation.y = Math.PI / 8; w.add(m); w.rotation.z = Math.PI / 2; w.position.x = x; g.add(w); };
+    oct(.165, .12, black, s * .225); oct(.168, .014, cream, s * .168);
+    g.add(at(cbox(.012, .26, .02, cream), s * .235, 0, .157));       // correa del frente
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) {
+      const bt = cyl(.011, .011, .02, 0xf6f2ea, 6); bt.rotation.z = Math.PI / 2;
+      bt.position.set(s * .29, -.1 + r * .04, -.075 + c * .045 + (r % 2) * .02); g.add(bt);
+    }
+  });
+  for (let i = 0; i <= 11; i++) {
+    const x = -.16 + i * .029;
+    g.add(at(cbox(.004, .292, .292, cream), x, 0, 0));                         // pliegue blanco
+    if (i < 11) g.add(at(cbox(.029, .27, .27, red), x + .0145, 0, 0, 0, 0, i % 2 ? .12 : -.12)); // cara roja inclinada
+  }
   return g;
 }
 function keyboard() {
